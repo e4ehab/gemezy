@@ -7,7 +7,7 @@ export const AuthLayout = ({
 }) => {
   return (
     <div className="relative flex min-h-dvh w-full flex-col bg-black">
-      <div className="pointer-events-none fixed inset-0">
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-[100lvh]">
         <Image
           src="/assets/login_1.jpeg"
           alt=""
