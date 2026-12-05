@@ -30,12 +30,6 @@ export function GuestLocationHeader({
         </Link>
 
         <nav aria-label="Main navigation" className="flex shrink-0 items-center gap-1.5 sm:gap-4">
-          <Link
-            href="/explore"
-            className="px-1 text-xs font-medium text-muted-foreground transition hover:text-foreground sm:px-0 sm:text-sm"
-          >
-            Explore
-          </Link>
           {isAuthenticated ? (
             <Link
               href="/locations"
@@ -50,18 +44,9 @@ export function GuestLocationHeader({
             <>
               <Link
                 href="/login"
-                  className="min-h-10 px-1.5 py-2 text-xs font-medium text-muted-foreground transition hover:text-foreground sm:px-3 sm:text-sm"
+                className="min-h-10 px-1.5 py-2 text-xs font-medium text-muted-foreground transition hover:text-foreground sm:px-3 sm:text-sm"
               >
                 Sign in
-              </Link>
-              <Link
-                href="/signup"
-                className={cn(
-                  buttonVariants({ size: "sm" }),
-                  "min-h-10 whitespace-nowrap px-2 text-xs sm:px-4 sm:text-sm",
-                )}
-              >
-                Join GemEzy
               </Link>
             </>
           )}
