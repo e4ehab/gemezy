@@ -43,9 +43,6 @@ export function SavedCollectionsView() {
         <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
           Saved Collections
         </h1>
-        <p className="text-muted-foreground">
-          Public places you’ve saved from Explore.
-        </p>
       </header>
 
       {savedQuery.data.length > 0 ? (

@@ -45,9 +45,6 @@ export async function ExploreView({ search: searchParam, page: pageParam }: Expl
         <div className="space-y-2">
           <p className="text-sm font-medium text-primary">Discover</p>
           <h1 className="text-3xl font-semibold tracking-tight">Explore public places</h1>
-          <p className="text-muted-foreground">
-            Find places shared by the Gemezy community.
-          </p>
         </div>
       </header>
 

@@ -23,11 +23,12 @@ export function ExploreLocationsGrid({
       aria-label="Public places"
       className="grid grid-cols-1 gap-4 pb-6 sm:auto-rows-fr sm:grid-cols-2 sm:gap-6 sm:pb-8 lg:grid-cols-3 xl:grid-cols-4"
     >
-      {locations.map((location) => (
+      {locations.map((location, index) => (
         <CollectionLocationCard
           key={location.id}
           location={location}
-          isOwner={savedQuery.data?.userId === location.ownerId}
+          presentation="explore"
+          eagerImage={index === 0}
           isSaved={savedIds.has(location.publicId)}
           isSaving={savedQuery.isPending || (
             setSaved.isPending &&
