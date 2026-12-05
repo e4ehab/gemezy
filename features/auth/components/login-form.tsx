@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import { getSafeAuthCallbackUrl } from "@/features/auth/redirects";
 
 const loginSchema = z.object({
   email: z.email("Please enter a valid email address"),
@@ -28,6 +29,11 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
   const [isSocialPending, setIsSocialPending] = useState(false);
+  const getCallbackURL = () =>
+    getSafeAuthCallbackUrl(
+      new URLSearchParams(window.location.search).get("callbackURL"),
+      window.location.origin,
+    );
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -39,10 +45,11 @@ export function LoginForm() {
 
   const signInGithub = async () => {
     setIsSocialPending(true);
+    const callbackURL = getCallbackURL();
     await authClient.signIn.social(
       {
         provider: "github",
-        callbackURL: "/locations",
+        callbackURL,
       },
       {
         onError: () => {
@@ -55,10 +62,11 @@ export function LoginForm() {
 
   const signInGoogle = async () => {
     setIsSocialPending(true);
+    const callbackURL = getCallbackURL();
     await authClient.signIn.social(
       {
         provider: "google",
-        callbackURL: "/locations",
+        callbackURL,
       },
       {
         onError: () => {
@@ -70,16 +78,17 @@ export function LoginForm() {
   };
 
   const onSubmit = async (values: LoginFormValues) => {
+    const callbackURL = getCallbackURL();
     await authClient.signIn.email(
       {
         email: values.email,
         password: values.password,
         rememberMe: true,
-        callbackURL: "/locations",
+        callbackURL,
       },
       {
         onSuccess: () => {
-          window.location.assign(new URL("/locations", window.location.origin));
+          window.location.assign(new URL(callbackURL, window.location.origin));
         },
         onError: (ctx) => {
           toast.error(ctx.error.message);

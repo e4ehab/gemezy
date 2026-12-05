@@ -181,7 +181,7 @@ export function Locations({
       return;
     }
     const locationUrl = new URL(
-      location.shareSlug
+      location.visibility === "PUBLIC" && location.shareSlug
         ? getPublicLocationSharePath(location.shareSlug)
         : getLocationSharePath(location.shareId),
       window.location.origin,

@@ -78,7 +78,7 @@ export function LocationSharingPanel({
   const updateVisibility = useUpdateLocationVisibility();
   const [qrDataUrl, setQrDataUrl] = useState<string>();
   const [isQrOpen, setIsQrOpen] = useState(false);
-  const sharePath = shareSlug
+  const sharePath = visibility === "PUBLIC" && shareSlug
     ? getPublicLocationSharePath(shareSlug)
     : getLocationSharePath(shareId);
   const isShareable = visibility !== "PRIVATE";

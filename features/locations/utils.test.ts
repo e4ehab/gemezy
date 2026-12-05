@@ -5,9 +5,12 @@ import {
 } from "./constants/promotion-plans";
 import {
   cleanPromotionCheckoutReturnUrl,
+  getLocationMapEmbedUrl,
   getLegacyLocationRouteSlugs,
+  getLocationSharePath,
   getLocationPublicShareSlugs,
   getLocationRouteSlugs,
+  getPublicLocationSharePath,
   normalizeLocationName,
 } from "./utils";
 
@@ -25,6 +28,30 @@ test("removes Polar checkout tokens and status from the success URL", () => {
 test("normalizes LocationName values for URL use", () => {
   assert.equal(normalizeLocationName("Cafe by the River"), "cafe-by-the-river");
   assert.equal(normalizeLocationName("  "), "");
+});
+
+test("uses the guest location route for public shares and preserves legacy share links", () => {
+  assert.equal(getPublicLocationSharePath("cafe by the river"), "/location/cafe%20by%20the%20river");
+  assert.equal(
+    getLocationSharePath("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+    "/share/locations/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  );
+});
+
+test("builds an interactive public map without accepting invalid coordinates", () => {
+  const mapUrl = getLocationMapEmbedUrl(
+    "https://www.google.com/maps/search/?api=1&query=30.06488%2C31.30063",
+    "Cafe",
+  );
+  assert.match(mapUrl, /^https:\/\/www\.openstreetmap\.org\/export\/embed\.html\?/);
+  assert.match(mapUrl, /marker=30\.06488%2C31\.30063/);
+
+  const fallbackUrl = getLocationMapEmbedUrl(
+    "https://www.google.com/maps/search/?api=1&query=91%2C181",
+    "Cafe by the river",
+  );
+  assert.match(fallbackUrl, /^https:\/\/www\.google\.com\/maps\?/);
+  assert.match(fallbackUrl, /q=Cafe\+by\+the\+river/);
 });
 
 test("uses unique LocationName values for personal and public routes", () => {

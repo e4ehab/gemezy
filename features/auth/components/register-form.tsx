@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import { getSafeAuthCallbackUrl } from "@/features/auth/redirects";
 import {
   normalizeUsername,
   USERNAME_FORMAT_ERROR,
@@ -64,9 +65,13 @@ export function RegisterForm() {
   const signInSocial = async (provider: "github" | "google") => {
     try {
       setSocialPending(true);
+      const callbackURL = getSafeAuthCallbackUrl(
+        new URLSearchParams(window.location.search).get("callbackURL"),
+        window.location.origin,
+      );
       await authClient.signIn.social({
         provider,
-        callbackURL: "/locations",
+        callbackURL,
       });
     } catch {
       toast.error(`Unable to continue with ${provider}`);
@@ -76,16 +81,20 @@ export function RegisterForm() {
 
   const onSubmit = async (values: RegisterFormValues) => {
     try {
+      const callbackURL = getSafeAuthCallbackUrl(
+        new URLSearchParams(window.location.search).get("callbackURL"),
+        window.location.origin,
+      );
       await authClient.signUp.email(
         {
           name: values.name,
           email: values.email,
           password: values.password,
-          callbackURL: "/locations",
+          callbackURL,
         },
         {
           onSuccess: () => {
-            window.location.assign(new URL("/locations", window.location.origin));
+            window.location.assign(new URL(callbackURL, window.location.origin));
           },
           onError: (ctx) => {
             const message = (ctx?.error?.message ?? "").toLowerCase();
