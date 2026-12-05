@@ -45,6 +45,10 @@ export function LocationsView() {
           <Locations
             locations={data.items}
             searchQuery={params.search.trim()}
+            visibility={params.visibility}
+            onVisibilityChange={(visibility) =>
+              void setParams({ visibility, page: 1 })
+            }
             page={data.page}
             totalPages={data.totalPages}
             hasNextPage={data.hasNextPage}

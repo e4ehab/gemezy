@@ -2,21 +2,35 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@/trpc/routers/_app";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   getGoogleMapsUrl,
   getLocationSharePath,
   getPublicLocationSharePath,
 } from "@/features/locations/utils";
+import {
+  LOCATION_VISIBILITY_FILTERS,
+  type LocationVisibilityFilter,
+} from "@/features/locations/constants";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   ArrowUpRightIcon,
   CopyIcon,
   Birdhouse,
+  LayoutGridIcon,
+  ListIcon,
   MapPinIcon,
   MessageCircleIcon,
   PlusIcon,
@@ -25,9 +39,28 @@ import {
 type SavedLocation =
   inferRouterOutputs<AppRouter>["locations"]["getMany"]["items"][number];
 
+const visibilityLabels: Record<LocationVisibilityFilter, string> = {
+  ALL: "All locations",
+  PRIVATE: "Private",
+  FRIENDS_ONLY: "Friends only",
+  PUBLIC: "Public",
+};
+const visibilityOptions = LOCATION_VISIBILITY_FILTERS.map((value) => ({
+  value,
+  label: visibilityLabels[value],
+}));
+
+function isLocationVisibilityFilter(
+  value: string | null,
+): value is LocationVisibilityFilter {
+  return value !== null && LOCATION_VISIBILITY_FILTERS.some((option) => option === value);
+}
+
 export function Locations({
   locations,
   searchQuery,
+  visibility,
+  onVisibilityChange,
   page,
   totalPages,
   hasNextPage,
@@ -37,6 +70,8 @@ export function Locations({
 }: {
   locations: SavedLocation[];
   searchQuery: string;
+  visibility: LocationVisibilityFilter;
+  onVisibilityChange: (visibility: LocationVisibilityFilter) => void;
   page: number;
   totalPages: number;
   hasNextPage: boolean;
@@ -45,6 +80,9 @@ export function Locations({
   onPageChange: (page: number) => void;
 }) {
   const isMobile = useIsMobile();
+  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+  const hasFilters = Boolean(searchQuery) || visibility !== "ALL";
+  const visibilityLabel = visibilityLabels[visibility];
 
   const copyLocationId = async (publicId: string) => {
     try {
@@ -79,45 +117,114 @@ export function Locations({
     }
   };
 
+  const viewControls = (
+    <div className="mb-5 flex flex-wrap items-center justify-end gap-2">
+      <Select
+        value={visibility}
+        onValueChange={(value) => {
+          if (isLocationVisibilityFilter(value)) onVisibilityChange(value);
+        }}
+      >
+        <SelectTrigger
+          className="h-9 min-w-40"
+          aria-label="Filter locations by visibility"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {visibilityOptions.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <div
+        role="group"
+        aria-label="Location view"
+        className="flex items-center gap-1"
+      >
+        <Button
+          type="button"
+          size="icon"
+          variant={viewMode === "cards" ? "secondary" : "outline"}
+          aria-label="Card view"
+          aria-pressed={viewMode === "cards"}
+          title="Card view"
+          onClick={() => setViewMode("cards")}
+        >
+          <LayoutGridIcon />
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          variant={viewMode === "list" ? "secondary" : "outline"}
+          aria-label="List view"
+          aria-pressed={viewMode === "list"}
+          title="List view"
+          onClick={() => setViewMode("list")}
+        >
+          <ListIcon />
+        </Button>
+      </div>
+    </div>
+  );
+
   if (locations.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed bg-card/60 py-16 text-center">
-        <Birdhouse className="mb-3 size-10 text-primary/70" />
-        <p className="text-lg font-medium text-muted-foreground">
-          {searchQuery ? "No matching locations" : "No locations yet"}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {searchQuery
-            ? "Try another name, location ID, or tag."
-            : "Save a place to start building your collection."}
-        </p>
-        {!searchQuery && (
-          <Link href="/locations/new" className={cn(buttonVariants(), "mt-5")}>
-            <PlusIcon />
-            Add your first location
-          </Link>
-        )}
-      </div>
+      <>
+        {viewControls}
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed bg-card/60 py-16 text-center">
+          <Birdhouse className="mb-3 size-10 text-primary/70" />
+          <p className="text-lg font-medium text-muted-foreground">
+            {hasFilters ? "No matching locations" : "No locations yet"}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {searchQuery
+              ? "Try another name, location ID, or tag."
+              : visibility !== "ALL"
+                ? `No ${visibilityLabel.toLowerCase()} to show.`
+                : "Save a place to start building your collection."}
+          </p>
+          {!hasFilters && (
+            <Link href="/locations/new" className={cn(buttonVariants(), "mt-5")}>
+              <PlusIcon />
+              Add your first location
+            </Link>
+          )}
+        </div>
+      </>
     );
   }
 
   return (
     <>
-    <div className="grid grid-cols-1 gap-4 pb-6 sm:auto-rows-fr sm:grid-cols-2 sm:gap-6 sm:pb-8 lg:grid-cols-3 xl:grid-cols-4">
+    {viewControls}
+    <div className={viewMode === "cards" ? "grid grid-cols-1 gap-4 pb-6 sm:auto-rows-fr sm:grid-cols-2 sm:gap-6 sm:pb-8 lg:grid-cols-3 xl:grid-cols-4" : "flex flex-col gap-3 pb-6"}>
       {locations.map((location) => {
         const images = location.images ?? [];
 
         return (
         <article
           key={location.id}
-          className="group flex h-full flex-col overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar shadow-sm transition-all duration-300 hover:border-sidebar-accent/40 hover:shadow-xl"
+          className={cn(
+            "group flex overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar shadow-sm transition-all duration-300 hover:border-sidebar-accent/40 hover:shadow-xl",
+            viewMode === "cards" ? "h-full flex-col" : "flex-row flex-wrap items-center gap-3 p-3",
+          )}
         >
           <Link
             href={`/locations/${encodeURIComponent(location.slug)}`}
-            className="rounded-t-2xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className={cn(
+              "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              viewMode === "cards" ? "rounded-t-2xl" : "shrink-0 rounded-xl",
+            )}
             aria-label={`View ${location.name}`}
           >
-            <div className="relative flex h-48 w-full shrink-0 items-center justify-center overflow-hidden bg-linear-to-br from-primary/20 via-sidebar-accent/15 to-muted">
+            <div className={cn(
+              "relative flex items-center justify-center overflow-hidden bg-linear-to-br from-primary/20 via-sidebar-accent/15 to-muted",
+              viewMode === "cards" ? "h-48 w-full shrink-0" : "size-20 sm:size-24",
+            )}>
               {images[0] ? (
                 <Image
                   src={images[0]}
@@ -152,7 +259,10 @@ export function Locations({
             </div>
           </Link>
 
-          <div className="grow space-y-3 p-4">
+          <div className={cn(
+            "grow space-y-3 p-4",
+            viewMode === "list" && "min-w-0 flex-1 space-y-2 p-0",
+          )}>
             <Link
               href={`/locations/${encodeURIComponent(location.slug)}`}
               className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -186,7 +296,10 @@ export function Locations({
             </div>
           </div>
 
-          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pb-4 text-sm sm:flex-nowrap">
+          <footer className={cn(
+            "flex shrink-0 flex-wrap items-center justify-between gap-2 text-sm",
+            viewMode === "cards" ? "px-4 pb-4 sm:flex-nowrap" : "w-full sm:w-auto sm:justify-end",
+          )}>
             <div className="flex min-w-0 items-center gap-1">
               <span className="truncate font-mono text-xs text-sidebar-foreground/50">
                 {location.publicId}

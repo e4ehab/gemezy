@@ -122,8 +122,9 @@ export const locationsRouter = createTRPCRouter({
           page: z.number().int().min(1).default(1),
           pageSize: z.number().int().min(1).max(100).default(100),
           search: z.string().trim().max(100).default(""),
+          visibility: z.enum(["ALL", ...LOCATION_VISIBILITIES]).default("ALL"),
         })
-        .default({ page: 1, pageSize: 100, search: "" }),
+        .default({ page: 1, pageSize: 100, search: "", visibility: "ALL" }),
     )
     .query(async ({ ctx, input }) => {
       const { page, pageSize } = input;
@@ -142,6 +143,7 @@ export const locationsRouter = createTRPCRouter({
         : [];
       const where = {
         userId: ctx.session.user.id,
+        ...(input.visibility === "ALL" ? {} : { visibility: input.visibility }),
         ...(normalizedQuery
           ? {
               OR: [
