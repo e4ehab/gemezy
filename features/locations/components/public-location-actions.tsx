@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookmarkIcon,
   BookmarkCheckIcon,
-  CheckIcon,
   CopyIcon,
   LoaderCircleIcon,
   Share2Icon,
@@ -14,39 +12,10 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useSendFriendRequest } from "@/features/friends/hooks/use-friends";
 import { useSetCollectionSaved } from "@/features/collections/hooks/use-collections";
 import { useTRPC } from "@/trpc/client";
 import { cn } from "@/lib/utils";
-
-type PromptAction = "save" | "connect" | "collections" | "add-location";
-
-const promptCopy: Record<PromptAction, { title: string; description: string }> = {
-  save: {
-    title: "Save this place",
-    description: "Sign in or create a free account to keep this location in your collections.",
-  },
-  connect: {
-    title: "Connect with the creator",
-    description: "Join GemEzy to connect with the person who shared this location.",
-  },
-  collections: {
-    title: "Your collections",
-    description: "Sign in to see the locations you have saved.",
-  },
-  "add-location": {
-    title: "Add your own place",
-    description: "Create a free account to save and share places of your own.",
-  },
-};
 
 export function PublicLocationActions({
   isAuthenticated,
@@ -72,19 +41,10 @@ export function PublicLocationActions({
   });
   const setSaved = useSetCollectionSaved();
   const sendFriendRequest = useSendFriendRequest();
-  const [promptAction, setPromptAction] = useState<PromptAction | null>(null);
 
   const isSaved = savedQuery.data?.publicIds.includes(publicId) ?? false;
-  const callbackUrl = encodeURIComponent(locationUrl);
-  const loginUrl = `/login?callbackURL=${callbackUrl}`;
-  const signupUrl = `/signup?callbackURL=${callbackUrl}`;
 
   const toggleSaved = () => {
-    if (!isAuthenticated) {
-      setPromptAction("save");
-      return;
-    }
-
     if (savedQuery.isPending) return;
     if (savedQuery.isError || !savedQuery.data?.authenticated) {
       toast.error("Could not check your saved collections. Please retry.");
@@ -95,11 +55,6 @@ export function PublicLocationActions({
   };
 
   const connectWithCreator = async () => {
-    if (!isAuthenticated) {
-      setPromptAction("connect");
-      return;
-    }
-
     try {
       await sendFriendRequest.mutateAsync({ friendId: creatorId });
       toast.success(`Friend request sent to ${creatorName}`);
@@ -139,49 +94,47 @@ export function PublicLocationActions({
     }
   };
 
-  const actionCopy = promptAction ? promptCopy[promptAction] : null;
-
   return (
-    <>
-      <section aria-label="Location actions" className="space-y-3">
-        <Button
-          type="button"
-          variant={isSaved ? "secondary" : "default"}
-          className="min-h-11 w-full"
-          disabled={
-            (isAuthenticated && savedQuery.isPending) ||
-            (setSaved.isPending && setSaved.variables?.publicId === publicId)
-          }
-          onClick={toggleSaved}
-        >
-          {isAuthenticated && savedQuery.isPending ? (
-            <LoaderCircleIcon className="animate-spin" />
-          ) : isSaved ? (
-            <BookmarkCheckIcon />
-          ) : (
-            <BookmarkIcon />
-          )}
-          {isSaved ? "Saved to collections" : "Save location"}
-        </Button>
-
-        {!isOwner && (
+    <section aria-label="Location actions" className="space-y-3">
+      {isAuthenticated && (
+        <>
           <Button
             type="button"
-            variant="outline"
+            variant={isSaved ? "secondary" : "default"}
             className="min-h-11 w-full"
-            disabled={sendFriendRequest.isPending}
-            onClick={() => void connectWithCreator()}
+            disabled={
+              savedQuery.isPending ||
+              (setSaved.isPending && setSaved.variables?.publicId === publicId)
+            }
+            onClick={toggleSaved}
           >
-            {sendFriendRequest.isPending ? (
+            {savedQuery.isPending ? (
               <LoaderCircleIcon className="animate-spin" />
+            ) : isSaved ? (
+              <BookmarkCheckIcon />
             ) : (
-              <UserPlusIcon />
+              <BookmarkIcon />
             )}
-            Connect with creator
+            {isSaved ? "Saved to collections" : "Save location"}
           </Button>
-        )}
 
-        {isAuthenticated ? (
+          {!isOwner && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full"
+              disabled={sendFriendRequest.isPending}
+              onClick={() => void connectWithCreator()}
+            >
+              {sendFriendRequest.isPending ? (
+                <LoaderCircleIcon className="animate-spin" />
+              ) : (
+                <UserPlusIcon />
+              )}
+              Connect with creator
+            </Button>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
             <Link
               href="/collections"
@@ -196,79 +149,29 @@ export function PublicLocationActions({
               Add a place
             </Link>
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 px-2"
-              onClick={() => setPromptAction("collections")}
-            >
-              My collections
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 px-2"
-              onClick={() => setPromptAction("add-location")}
-            >
-              Add a place
-            </Button>
-          </div>
-        )}
+        </>
+      )}
 
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-10 px-2 text-muted-foreground"
-            onClick={() => void copyLocationUrl()}
-          >
-            <CopyIcon />
-            Copy link
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-10 px-2 text-muted-foreground"
-            onClick={() => void shareLocation()}
-          >
-            <Share2Icon />
-            Share
-          </Button>
-        </div>
-      </section>
-
-      <Dialog
-        open={promptAction !== null}
-        onOpenChange={(open) => {
-          if (!open) setPromptAction(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{actionCopy?.title}</DialogTitle>
-            <DialogDescription>{actionCopy?.description}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Link
-              href={loginUrl}
-              className={cn(buttonVariants({ variant: "outline" }), "min-h-10")}
-              onClick={() => setPromptAction(null)}
-            >
-              Sign in
-            </Link>
-            <Link
-              href={signupUrl}
-              className={cn(buttonVariants(), "min-h-10")}
-              onClick={() => setPromptAction(null)}
-            >
-              <CheckIcon />
-              Create a free account
-            </Link>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-10 px-2 text-muted-foreground"
+          onClick={() => void copyLocationUrl()}
+        >
+          <CopyIcon />
+          Copy link
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-10 px-2 text-muted-foreground"
+          onClick={() => void shareLocation()}
+        >
+          <Share2Icon />
+          Share
+        </Button>
+      </div>
+    </section>
   );
 }
