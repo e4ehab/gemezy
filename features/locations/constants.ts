@@ -11,3 +11,5 @@ export const LOCATION_IMAGE_TYPES = new Set([
 ]);
 export const LOCATION_VISIBILITIES = ["PRIVATE", "PUBLIC", "FRIENDS_ONLY"] as const;
 export type LocationVisibility = (typeof LOCATION_VISIBILITIES)[number];
+export const LOCATION_VISIBILITY_FILTERS = ["ALL", ...LOCATION_VISIBILITIES] as const;
+export type LocationVisibilityFilter = (typeof LOCATION_VISIBILITY_FILTERS)[number];
