@@ -138,8 +138,8 @@ export function FriendsView() {
           </Button>
         </div>
       )}
-      <header className="border-b border-border pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Friends</h1>
+      <header className="space-y-2">
+        <h1 className="text-sm font-medium text-primary">Friends</h1>
       </header>
 
       {data.incomingRequests.length > 0 && (

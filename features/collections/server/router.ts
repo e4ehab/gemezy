@@ -6,7 +6,7 @@ import { createTRPCRouter, baseProcedure, protectedProcedure } from "@/trpc/init
 export const collectionsRouter = createTRPCRouter({
   getSavedIds: baseProcedure.query(async ({ ctx }) => {
     if (!ctx.session) {
-      return { authenticated: false, userId: null, publicIds: [] };
+      return { authenticated: false, publicIds: [] };
     }
 
     const savedItems = await prisma.savedCollectionItem.findMany({
@@ -19,7 +19,6 @@ export const collectionsRouter = createTRPCRouter({
 
     return {
       authenticated: true,
-      userId: ctx.session.user.id,
       publicIds: savedItems.map(({ location }) => location.publicId),
     };
   }),
@@ -89,7 +88,7 @@ export const collectionsRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const location = await prisma.savedLocation.findUnique({
         where: { publicId: input.publicId },
-        select: { id: true, userId: true, visibility: true },
+        select: { id: true, visibility: true },
       });
 
       if (!location || location.visibility !== "PUBLIC") {
@@ -100,13 +99,6 @@ export const collectionsRouter = createTRPCRouter({
       }
 
       if (input.isSaved) {
-        if (location.userId === ctx.session.user.id) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "You cannot add your own location to your collections.",
-          });
-        }
-
         await prisma.savedCollectionItem.upsert({
           where: {
             userId_locationId: {
