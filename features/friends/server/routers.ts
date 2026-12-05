@@ -180,9 +180,9 @@ export const friendsRouter = createTRPCRouter({
                 {
                   ...location,
                   shareSlug:
-                    visibility === "FRIENDS_ONLY"
-                      ? location.locationName
-                      : publicShareSlugs.get(location.shareId) ?? null,
+                    visibility === "PUBLIC"
+                      ? publicShareSlugs.get(location.shareId) ?? null
+                      : null,
                 },
               ]
             : [],

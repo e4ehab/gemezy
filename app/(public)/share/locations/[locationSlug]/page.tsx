@@ -160,12 +160,38 @@ export async function generateMetadata({
 }: SharedLocationPageProps): Promise<Metadata> {
   const { locationSlug } = await params;
   const location = await findSharedLocation(locationSlug, await getViewerId());
+  const isPublic = location?.visibility === "PUBLIC";
+  const description = location ? `View ${location.name} on GemEzy.` : undefined;
   return {
     title: location ? `${location.name} | Gemezy` : "Shared location | Gemezy",
-    description: location ? `View ${location.name} on Gemezy.` : undefined,
-    robots: location?.visibility === "PUBLIC"
-      ? { index: true, follow: true }
-      : { index: false, follow: false },
+    description,
+    alternates:
+      isPublic && location.shareSlug
+        ? { canonical: getPublicLocationSharePath(location.shareSlug) }
+        : undefined,
+    openGraph: isPublic
+      ? {
+          type: "article",
+          title: `${location.name} | GemEzy`,
+          description,
+          url: location.shareSlug
+            ? getPublicLocationSharePath(location.shareSlug)
+            : undefined,
+          siteName: "GemEzy",
+          images: location.images[0]
+            ? [{ url: location.images[0], alt: location.name }]
+            : undefined,
+        }
+      : undefined,
+    twitter: isPublic
+      ? {
+          card: location.images[0] ? "summary_large_image" : "summary",
+          title: `${location.name} | GemEzy`,
+          description,
+          images: location.images[0] ? [location.images[0]] : undefined,
+        }
+      : undefined,
+    robots: isPublic ? { index: true, follow: true } : { index: false, follow: false },
   };
 }
 
@@ -174,7 +200,7 @@ export default async function SharedLocationPage({ params }: SharedLocationPageP
   const location = await findSharedLocation(locationSlug, await getViewerId());
   if (!location) notFound();
 
-  if (location.shareSlug && locationSlug !== location.shareSlug) {
+  if (location.visibility === "PUBLIC" && location.shareSlug) {
     redirect(getPublicLocationSharePath(location.shareSlug));
   }
 

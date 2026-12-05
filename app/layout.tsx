@@ -23,6 +23,7 @@ const cinzel = Cinzel({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://gemezy.com"),
   title: "Gemezy",
   description: "save your hidden gems and share them with the world",
 };

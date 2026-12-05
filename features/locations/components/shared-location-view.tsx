@@ -28,11 +28,13 @@ import {
   getLocationSharePath,
   getPublicLocationSharePath,
 } from "@/features/locations/utils";
+import type { LocationVisibility } from "@/features/locations/constants";
 import { cn } from "@/lib/utils";
 
 type SharedLocation = {
   shareId: string;
   shareSlug: string | null;
+  visibility: LocationVisibility;
   name: string;
   images: string[];
   mapsUrl: string;
@@ -72,7 +74,7 @@ export function SharedLocationView({
 
   const getShareUrl = () => {
     return new URL(
-      location.shareSlug
+      location.visibility === "PUBLIC" && location.shareSlug
         ? getPublicLocationSharePath(location.shareSlug)
         : getLocationSharePath(location.shareId),
       window.location.origin

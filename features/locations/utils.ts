@@ -106,7 +106,7 @@ export function getLegacyLocationPublicShareSlugs(
 }
 
 export function getPublicLocationSharePath(slug: string) {
-  return `/share/locations/${encodeURIComponent(slug)}`;
+  return `/location/${encodeURIComponent(slug)}`;
 }
 
 export function isGoogleMapsShareUrl(value: string) {
@@ -135,6 +135,56 @@ export function getGoogleMapsUrl(location: string) {
   }
 
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+}
+
+export function getLocationMapEmbedUrl(mapsUrl: string, searchQuery: string) {
+  let coordinates: { latitude: number; longitude: number } | null = null;
+  try {
+    const url = new URL(mapsUrl);
+    const coordinateString =
+      url.searchParams.get("query") ??
+      url.searchParams.get("q") ??
+      url.pathname.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)?.slice(1).join(",");
+    const match = coordinateString?.match(
+      /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/,
+    );
+    if (match) {
+      const latitude = Number(match[1]);
+      const longitude = Number(match[2]);
+      if (
+        Number.isFinite(latitude) &&
+        Number.isFinite(longitude) &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180
+      ) {
+        coordinates = { latitude, longitude };
+      }
+    }
+  } catch {
+    // A non-URL value is still a valid search query.
+  }
+
+  if (!coordinates) {
+    const embedUrl = new URL("https://www.google.com/maps");
+    embedUrl.searchParams.set("q", searchQuery);
+    embedUrl.searchParams.set("output", "embed");
+    return embedUrl.toString();
+  }
+
+  const { latitude, longitude } = coordinates;
+  const bounds = [
+    Math.max(-180, longitude - 0.01),
+    Math.max(-90, latitude - 0.01),
+    Math.min(180, longitude + 0.01),
+    Math.min(90, latitude + 0.01),
+  ];
+  const embedUrl = new URL("https://www.openstreetmap.org/export/embed.html");
+  embedUrl.searchParams.set("bbox", bounds.join(","));
+  embedUrl.searchParams.set("layer", "mapnik");
+  embedUrl.searchParams.set("marker", `${latitude},${longitude}`);
+  return embedUrl.toString();
 }
 
 export function getLocationSharePath(shareId: string) {

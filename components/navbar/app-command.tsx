@@ -72,21 +72,39 @@ export const DashboardCommand = ({ open, setOpen }: Props) => {
   const friendWithId = friends.find(
     (friend) => friend.publicId.toUpperCase() === canonicalId,
   );
+  const ownProfileQuery = useQuery({
+    ...trpc.profile.me.queryOptions(),
+    enabled: open && isFriendId,
+  });
+  const isOwnId =
+    ownProfileQuery.data?.publicId.toUpperCase() === canonicalId;
   const friendProfileQuery = useQuery({
     ...trpc.friends.getByUsername.queryOptions({ username: canonicalId }),
-    enabled: open && isFriendId && !friendWithId,
+    enabled:
+      open &&
+      isFriendId &&
+      !friendWithId &&
+      !ownProfileQuery.isPending &&
+      !isOwnId,
     retry: false,
   });
-  const friendUsername = friendWithId?.name ?? friendProfileQuery.data?.friend.name;
+  const friendUsername = isOwnId
+    ? ownProfileQuery.data?.name
+    : friendWithId?.name ?? friendProfileQuery.data?.friend.name;
   const isFriendProfilePending =
-    isFriendId && !friendWithId && friendProfileQuery.isPending;
+    isFriendId &&
+    (ownProfileQuery.isPending ||
+      (!friendWithId && !isOwnId && friendProfileQuery.isPending));
   const isPending =
     locationsQuery.isPending ||
     friendsQuery.isPending ||
     isFriendProfilePending ||
     (normalizedSearch.length > 0 && exploreLocationsQuery.isPending);
   const isError =
-    locationsQuery.isError || friendsQuery.isError || exploreLocationsQuery.isError;
+    locationsQuery.isError ||
+    friendsQuery.isError ||
+    exploreLocationsQuery.isError ||
+    (isFriendId && ownProfileQuery.isError);
   const hasResults =
     matchingLocations.length > 0 ||
     exploreLocations.length > 0 ||
@@ -126,7 +144,11 @@ export const DashboardCommand = ({ open, setOpen }: Props) => {
                     value={`profile ${friendUsername} ${canonicalId}`}
                     onSelect={() => {
                       setOpen(false);
-                      router.push(`/friends/${encodeURIComponent(friendUsername)}`);
+                      router.push(
+                        isOwnId
+                          ? "/locations"
+                          : `/friends/${encodeURIComponent(friendUsername)}`,
+                      );
                     }}
                     className="items-start gap-3 px-3 py-3"
                   >
@@ -134,7 +156,9 @@ export const DashboardCommand = ({ open, setOpen }: Props) => {
                       <UsersRoundIcon className="size-4" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium">View profile</span>
+                      <span className="block font-medium">
+                        {isOwnId ? "My Profile" : "View profile"}
+                      </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
                         {friendUsername} · {canonicalId}
                       </span>
