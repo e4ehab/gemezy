@@ -55,6 +55,10 @@ const promotionWebhooks = polarWebhookSecret
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
+  session: {
+    expiresIn: 60 * 60 * 24 * 30,
+    updateAge: 60 * 60 * 24,
+  },
   plugins: [
     polar({
       client: polarClient,
