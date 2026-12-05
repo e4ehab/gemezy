@@ -76,11 +76,13 @@ export function PublicLocationView({
                 locationUrl={locationUrl}
               />
             </section>
-            <PublicLocationMap
-              name={location.name}
-              address={location.address}
-              mapsUrl={location.mapsUrl}
-            />
+            {isAuthenticated && (
+              <PublicLocationMap
+                name={location.name}
+                address={location.address}
+                mapsUrl={location.mapsUrl}
+              />
+            )}
           </aside>
         </div>
 

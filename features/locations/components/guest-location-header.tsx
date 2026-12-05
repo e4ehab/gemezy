@@ -44,7 +44,10 @@ export function GuestLocationHeader({
             <>
               <Link
                 href="/login"
-                className="min-h-10 px-1.5 py-2 text-xs font-medium text-muted-foreground transition hover:text-foreground sm:px-3 sm:text-sm"
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "min-h-10 whitespace-nowrap px-4 text-sm",
+                )}
               >
                 Sign in
               </Link>
