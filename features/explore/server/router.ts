@@ -1,9 +1,9 @@
 import { z } from "zod";
 import prisma from "@/lib/db";
-import { createTRPCRouter, baseProcedure } from "@/trpc/init";
+import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
 export const exploreRouter = createTRPCRouter({
-  searchPublic: baseProcedure
+  searchPublic: protectedProcedure
     .input(z.object({ search: z.string().trim().max(100) }))
     .query(async ({ input }) => {
       const search = input.search.replace(/^#/, "").trim();

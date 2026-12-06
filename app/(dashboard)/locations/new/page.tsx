@@ -18,9 +18,6 @@ export default async function NewLocationPage() {
         <header className="space-y-2">
 
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Save a new place</h1>
-          <p className="max-w-xl text-muted-foreground">
-            Add where you are or find a place on Google Maps, then give your new gem a name.
-          </p>
         </header>
       </div>
       <LocationForm />

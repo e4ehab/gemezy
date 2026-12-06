@@ -162,12 +162,12 @@ export function FriendsView() {
                     <AvatarFallback>{initials(request.sender.name)}</AvatarFallback>
                   </Avatar>
                   <Link
-                    href={`/friends/${encodeURIComponent(request.sender.name)}`}
+                    href={`/friends/${encodeURIComponent(request.sender.username)}`}
                     className="min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <p className="truncate font-medium">{request.sender.name}</p>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {request.sender.publicId}
+                    <p className="text-xs text-primary">
+                      @{request.sender.username}
                     </p>
                   </Link>
                 </div>
@@ -221,11 +221,13 @@ export function FriendsView() {
                   <AvatarFallback>{initials(request.recipient.name)}</AvatarFallback>
                 </Avatar>
                 <Link
-                  href={`/friends/${encodeURIComponent(request.recipient.name)}`}
+                  href={`/friends/${encodeURIComponent(request.recipient.username)}`}
                   className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <p className="truncate text-sm font-medium">{request.recipient.name}</p>
-                  <p className="text-xs text-muted-foreground">View public locations · Pending</p>
+                  <p className="text-xs text-primary">
+                    @{request.recipient.username} · Pending
+                  </p>
                 </Link>
                 <Button
                   type="button"
@@ -275,7 +277,7 @@ export function FriendsView() {
                 className="group flex min-w-0 items-center gap-3 px-3 py-2 sm:px-4"
               >
                 <Link
-                  href={`/friends/${encodeURIComponent(friend.name)}`}
+                  href={`/friends/${encodeURIComponent(friend.username)}`}
                   className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Avatar className="size-11 shrink-0">
@@ -284,8 +286,8 @@ export function FriendsView() {
                   </Avatar>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{friend.name}</span>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {friend.publicId}
+                    <span className="text-xs text-primary">
+                      @{friend.username}
                     </span>
                   </span>
                   <ArrowUpRightIcon className="mr-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

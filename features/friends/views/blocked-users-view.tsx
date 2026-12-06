@@ -80,8 +80,8 @@ export function BlockedUsersView({
           </Avatar>
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{blocked.name}</p>
-            <p className="font-mono text-xs text-muted-foreground">
-              {blocked.publicId}
+            <p className="text-xs text-primary">
+              @{blocked.username}
             </p>
           </div>
           <Button

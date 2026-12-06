@@ -63,12 +63,12 @@ export const DashboardNavbar = () => {
             variant="outline"
             size="sm"
             onClick={() => setCommandOpen(true)}
-            aria-label="Search friends or locations"
+            aria-label="Search usernames and locations"
             aria-haspopup="dialog"
             aria-expanded={commandOpen}
           >
             <SearchIcon className="size-4 shrink-0 text-primary" />
-            <span className="truncate">Search friends & locations</span>
+            <span className="truncate">Search usernames & locations</span>
           </Button>
         </div>
         <div className="hidden min-w-0 flex-1 items-center md:flex">
@@ -100,7 +100,7 @@ export const DashboardNavbar = () => {
               <div className="flex items-center gap-2 rounded-md px-2 py-1 text-sm">
                 <SearchIcon className="h-4 w-4 text-primary" />
                 <span className="font-semibold text-primary">
-                  Search friends or locations...
+                  Search usernames or locations...
                 </span>
               </div>
 

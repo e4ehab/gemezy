@@ -18,6 +18,7 @@ type ExploreLocation = {
   address: string | null;
   mapsUrl: string;
   ownerName: string;
+  ownerUsername: string;
   ownerImage: string | null;
   promotionPlan: PaidPromotionPlan | null;
 };
@@ -74,6 +75,7 @@ export async function getExploreLocations(search: string, requestedPage: number)
         location."mapsUrl",
         location."createdAt",
         owner.id AS "ownerId",
+        owner.username AS "ownerUsername",
         owner.name AS "ownerName",
         owner.image AS "ownerImage",
         CASE
@@ -118,6 +120,7 @@ export async function getExploreLocations(search: string, requestedPage: number)
       address,
       "mapsUrl",
       "ownerId",
+      "ownerUsername",
       "ownerName",
       "ownerImage",
       "promotionPlan"

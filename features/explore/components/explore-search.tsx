@@ -2,7 +2,7 @@
 
 import { CommandItem } from "@/components/ui/command";
 import { MapPinIcon } from "lucide-react";
-import { getPublicLocationSharePath } from "@/features/locations/utils";
+import { getExploreLocationPath } from "@/features/locations/utils";
 
 type ExploreSearchLocation = {
   name: string;
@@ -21,7 +21,7 @@ export function ExploreSearch({ locations, onSelect }: ExploreSearchProps) {
       key={`explore-${location.publicId}`}
       value={`${location.name} ${location.locationName} ${location.publicId}`}
       onSelect={() =>
-        onSelect(getPublicLocationSharePath(location.locationName))
+        onSelect(getExploreLocationPath(location.locationName))
       }
       className="gap-3 px-3 py-3"
     >

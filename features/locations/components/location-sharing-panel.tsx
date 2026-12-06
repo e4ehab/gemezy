@@ -4,11 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import {
-  CheckIcon,
-  CopyIcon,
   LoaderCircleIcon,
-  MessageCircleIcon,
   QrCodeIcon,
+  Share2Icon,
   ShieldCheckIcon,
   UsersIcon,
   Globe2Icon,
@@ -31,18 +29,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useUpdateLocationVisibility } from "@/features/locations/hooks/use-locations";
-import {
-  getLocationSharePath,
-  getPublicLocationSharePath,
-} from "@/features/locations/utils";
+import { getGoogleMapsUrl } from "@/features/locations/utils";
+import { shareGoogleMapsLocation } from "@/features/locations/share";
 import type { LocationVisibility } from "@/features/locations/constants";
 
 type Visibility = LocationVisibility;
 
 type LocationSharingPanelProps = {
   slug: string;
-  shareId: string;
-  shareSlug: string | null;
   name: string;
   mapsUrl: string;
   visibility: Visibility;
@@ -61,15 +55,13 @@ const visibilityInfo = {
   },
   PUBLIC: {
     label: "Public",
-    description: "Anyone can view it, and it may appear in Explore.",
+    description: "Any signed-in GemEzy user can view it, and it may appear in Explore.",
     icon: Globe2Icon,
   },
 } satisfies Record<Visibility, { label: string; description: string; icon: typeof UsersIcon }>;
 
 export function LocationSharingPanel({
   slug,
-  shareId,
-  shareSlug,
   name,
   mapsUrl,
   visibility,
@@ -78,16 +70,14 @@ export function LocationSharingPanel({
   const updateVisibility = useUpdateLocationVisibility();
   const [qrDataUrl, setQrDataUrl] = useState<string>();
   const [isQrOpen, setIsQrOpen] = useState(false);
-  const sharePath = visibility === "PUBLIC" && shareSlug
-    ? getPublicLocationSharePath(shareSlug)
-    : getLocationSharePath(shareId);
+  const googleMapsUrl = getGoogleMapsUrl(mapsUrl);
   const isShareable = visibility !== "PRIVATE";
   const CurrentIcon = visibilityInfo[visibility].icon;
 
   useEffect(() => {
     if (!isQrOpen || !isShareable) return;
     let cancelled = false;
-    QRCode.toDataURL(new URL(sharePath, window.location.origin).toString(), {
+    QRCode.toDataURL(googleMapsUrl, {
       width: 280,
       margin: 2,
       color: { dark: "#111827", light: "#ffffff" },
@@ -101,27 +91,16 @@ export function LocationSharingPanel({
     return () => {
       cancelled = true;
     };
-  }, [isQrOpen, isShareable, sharePath]);
+  }, [isQrOpen, isShareable, googleMapsUrl]);
 
-  const copyShareLink = async () => {
+  const shareLocation = async () => {
     if (!isShareable) return;
     try {
-      await navigator.clipboard.writeText(new URL(sharePath, window.location.origin).toString());
-      toast.success("Share link copied");
-    } catch {
-      toast.error("Could not copy the share link");
+      await shareGoogleMapsLocation(name, mapsUrl);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      toast.error("Could not share this location");
     }
-  };
-
-  const shareOnWhatsApp = () => {
-    if (!isShareable) return;
-    const publicUrl = new URL(sharePath, window.location.origin).toString();
-    const message = `Check out ${name}\n${publicUrl}\nOpen in Google Maps: ${mapsUrl}`;
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(message)}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
   };
 
   const handleVisibilityChange = async (value: string | null) => {
@@ -179,19 +158,15 @@ export function LocationSharingPanel({
       )}
 
       <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-        <Button type="button" variant="outline" className="min-h-11 w-full sm:w-auto" onClick={copyShareLink} disabled={!isShareable}>
-          <CopyIcon />
-          Copy share link
-        </Button>
         <Button
           type="button"
           variant="outline"
-          onClick={shareOnWhatsApp}
+          onClick={() => void shareLocation()}
           disabled={!isShareable}
-          className="min-h-11 w-full border-emerald-500/30 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300 sm:w-auto"
+          className="min-h-11 w-full sm:w-auto"
         >
-          <MessageCircleIcon />
-          Share via WhatsApp
+          <Share2Icon />
+          Share location
         </Button>
         <Dialog open={isQrOpen} onOpenChange={setIsQrOpen}>
           <DialogTrigger
@@ -206,7 +181,7 @@ export function LocationSharingPanel({
             <DialogHeader>
               <DialogTitle>Share {name}</DialogTitle>
               <DialogDescription>
-                Scan this code to open the shared location page.
+                Scan this code to open the location in Google Maps.
               </DialogDescription>
             </DialogHeader>
             <div className="flex min-h-72 items-center justify-center rounded-xl border bg-white p-4">
@@ -218,10 +193,6 @@ export function LocationSharingPanel({
                 <LoaderCircleIcon className="size-6 animate-spin text-muted-foreground" />
               )}
             </div>
-            <Button type="button" onClick={copyShareLink}>
-              <CheckIcon />
-              Copy share link
-            </Button>
           </DialogContent>
         </Dialog>
       </div>

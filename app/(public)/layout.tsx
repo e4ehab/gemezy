@@ -18,7 +18,10 @@ export default function PublicLayout({ children }: Readonly<{ children: ReactNod
         >
           <DashboardNavbar />
         </Suspense>
-        <div className="flex-1 pb-[env(safe-area-inset-bottom)] md:min-h-0 md:overflow-y-auto md:overscroll-y-contain md:pb-0">
+        <div
+          id="public-page-scroll-container"
+          className="flex-1 pb-[env(safe-area-inset-bottom)] md:min-h-0 md:overflow-y-auto md:overscroll-y-contain md:pb-0"
+        >
           {children}
         </div>
       </SidebarInset>

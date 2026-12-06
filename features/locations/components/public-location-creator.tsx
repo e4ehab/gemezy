@@ -1,11 +1,11 @@
 import Image from "next/image";
 import { UserRoundIcon } from "lucide-react";
-import type { PublicLocation } from "@/features/locations/server/public-location";
+import type { ExploreLocation } from "@/features/locations/server/explore-location";
 
 export function PublicLocationCreator({
   creator,
 }: {
-  creator: PublicLocation["user"];
+  creator: ExploreLocation["user"];
 }) {
   return (
     <div className="flex min-w-0 items-center gap-3">

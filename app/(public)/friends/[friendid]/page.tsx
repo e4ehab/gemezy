@@ -5,30 +5,34 @@ import {
 import { prefetchFriend } from "@/features/friends/server/prefetch";
 import { requireAuth } from "@/lib/auth-utils";
 import { HydrateClient } from "@/trpc/server";
+import { normalizeFriendProfileRouteParam } from "@/features/friends/utils";
 import { FRIEND_PUBLIC_ID_PATTERN } from "@/features/friends/constants";
-import { USERNAME_PATTERN } from "@/features/auth/username";
+import prisma from "@/lib/db";
 
 export default async function FriendDetailsPage({
   params,
 }: {
   params: Promise<{ friendid: string }>;
 }) {
-  const session = await requireAuth();
-  const { friendid: rawUsername } = await params;
-  const username = rawUsername.toLowerCase();
-  if (!USERNAME_PATTERN.test(username) && !FRIEND_PUBLIC_ID_PATTERN.test(username)) {
-    notFound();
+  await requireAuth();
+  const { friendid: rawIdentifier } = await params;
+  const identifier = normalizeFriendProfileRouteParam(rawIdentifier);
+  if (!identifier) notFound();
+
+  if (FRIEND_PUBLIC_ID_PATTERN.test(identifier)) {
+    const user = await prisma.user.findUnique({
+      where: { publicId: identifier.toUpperCase() },
+      select: { username: true },
+    });
+    if (!user) notFound();
+    redirect(`/friends/${encodeURIComponent(user.username)}`);
   }
 
-  const initialData = await prefetchFriend(username, session);
-
-  if (FRIEND_PUBLIC_ID_PATTERN.test(username)) {
-    redirect(`/friends/${encodeURIComponent(initialData.friend.name)}`);
-  }
+  const initialData = await prefetchFriend(identifier);
 
   return (
     <HydrateClient>
-      <FriendIdView username={username} initialData={initialData} />
+      <FriendIdView username={identifier} initialData={initialData} />
     </HydrateClient>
   );
 }

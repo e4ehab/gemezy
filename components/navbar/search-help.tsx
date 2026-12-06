@@ -48,11 +48,11 @@ export function SearchHelp() {
             <div className="min-w-0 space-y-1">
               <p className="text-sm font-medium">People</p>
               <p className="text-xs text-muted-foreground">
-                Use id:{" "}
+                Search by username, for example{" "}
                 <code className="rounded bg-muted px-1 py-0.5 text-foreground">
-                  GEM@35914663
+                  @jane_doe
                 </code>
-                {" "}to view public locations or send a friend request. Accepted friends can see friends-only locations.
+                , to view public locations or send a friend request. Accepted friends can see friends-only locations.
               </p>
             </div>
           </div>
@@ -75,7 +75,7 @@ export function SearchHelp() {
           </div>
 
           <p className="border-t pt-3 text-xs text-muted-foreground">
-            IDs aren&apos;t case-sensitive. You can type uppercase or lowercase.
+            Usernames are case-insensitive. Location IDs aren&apos;t case-sensitive.
           </p>
         </div>
       </PopoverContent>

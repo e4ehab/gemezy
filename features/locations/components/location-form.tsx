@@ -30,6 +30,7 @@ import { uploadLocationImages } from "@/features/locations/lib/cloudinary-upload
 import {
   isGoogleMapsShareUrl,
   normalizeLocationName,
+  parseLocationTags,
 } from "@/features/locations/utils";
 import { PromotionPlanSelector } from "@/features/locations/components/promotion-plan-selector";
 import type { PromotionPlan } from "@/features/locations/constants/promotion-plans";
@@ -53,14 +54,7 @@ export function LocationForm() {
   const [promotionPlan, setPromotionPlan] = useState<PromotionPlan>("FREE");
   const [isStartingCheckout, setIsStartingCheckout] = useState(false);
 
-  const tags = [
-    ...new Set(
-      tagsInput
-        .split(",")
-        .map((tag) => tag.trim().replace(/^#/, "").toLowerCase())
-        .filter(Boolean),
-    ),
-  ];
+  const tags = parseLocationTags(tagsInput);
   const hasInvalidTags = tags.length > 10 || tags.some((tag) => tag.length > 30);
 
   const saveLocation = async (event: React.FormEvent<HTMLFormElement>) => {

@@ -30,6 +30,7 @@ import { uploadLocationImages } from "@/features/locations/lib/cloudinary-upload
 import {
   isGoogleMapsShareUrl,
   normalizeLocationName,
+  parseLocationTags,
 } from "@/features/locations/utils";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +49,9 @@ export function EditLocationForm({ slug }: { slug: string }) {
   const [name, setName] = useState(location.name);
   const [locationName, setLocationName] = useState(location.locationName);
   const [description, setDescription] = useState(location.description ?? "");
-  const [tagsInput, setTagsInput] = useState(location.tags.join(", "));
+  const [tagsInput, setTagsInput] = useState(
+    location.tags.map((tag) => `#${tag}`).join(" "),
+  );
   const [mapsShareUrl, setMapsShareUrl] = useState(
     isGoogleMapsShareUrl(location.mapsUrl) ? location.mapsUrl : "",
   );
@@ -66,14 +69,7 @@ export function EditLocationForm({ slug }: { slug: string }) {
   const [visibility, setVisibility] = useState<LocationVisibility>(location.visibility);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
 
-  const tags = [
-    ...new Set(
-      tagsInput
-        .split(",")
-        .map((tag) => tag.trim().replace(/^#/, "").toLowerCase())
-        .filter(Boolean),
-    ),
-  ];
+  const tags = parseLocationTags(tagsInput);
   const hasInvalidTags = tags.length > 10 || tags.some((tag) => tag.length > 30);
 
   const saveChanges = async (event: React.FormEvent<HTMLFormElement>) => {

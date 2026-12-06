@@ -9,6 +9,16 @@ import {
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
 } from '@/features/auth/username';
+import { PUBLIC_NAME_MAX_LENGTH } from '@/features/profile/constants';
+
+function isUniqueConstraintError(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'P2002'
+  );
+}
 
 export const profileRouter = createTRPCRouter({
   me: protectedProcedure.query(({ ctx }) =>
@@ -16,6 +26,7 @@ export const profileRouter = createTRPCRouter({
       where: { id: ctx.session.user.id },
       select: {
         publicId: true,
+        username: true,
         name: true,
         email: true,
         emailVerified: true,
@@ -35,6 +46,24 @@ export const profileRouter = createTRPCRouter({
       z.object({
         name: z
           .string()
+          .trim()
+          .min(1, 'Public name cannot be empty')
+          .max(PUBLIC_NAME_MAX_LENGTH, 'Public name is too long'),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      prisma.user.update({
+        where: { id: ctx.session.user.id },
+        data: { name: input.name },
+        select: { name: true },
+      }),
+    ),
+  updateUsername: protectedProcedure
+    .input(
+      z.object({
+        username: z
+          .string()
+          .trim()
           .min(USERNAME_MIN_LENGTH, `Username must be at least ${USERNAME_MIN_LENGTH} characters`)
           .max(USERNAME_MAX_LENGTH, `Username must be at most ${USERNAME_MAX_LENGTH} characters`)
           .regex(USERNAME_PATTERN, USERNAME_FORMAT_ERROR)
@@ -44,7 +73,7 @@ export const profileRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const existingUser = await prisma.user.findFirst({
         where: {
-          name: { equals: input.name, mode: 'insensitive' },
+          username: { equals: input.username, mode: 'insensitive' },
           id: { not: ctx.session.user.id },
         },
         select: { id: true },
@@ -53,11 +82,18 @@ export const profileRouter = createTRPCRouter({
         throw new TRPCError({ code: 'CONFLICT', message: 'Username is taken' });
       }
 
-      return prisma.user.update({
-        where: { id: ctx.session.user.id },
-        data: { name: input.name },
-        select: { name: true },
-      });
+      try {
+        return await prisma.user.update({
+          where: { id: ctx.session.user.id },
+          data: { username: input.username },
+          select: { username: true },
+        });
+      } catch (error) {
+        if (isUniqueConstraintError(error)) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Username is taken' });
+        }
+        throw error;
+      }
     }),
   updateImage: protectedProcedure
     .input(z.object({ image: z.string().url().max(2048) }))

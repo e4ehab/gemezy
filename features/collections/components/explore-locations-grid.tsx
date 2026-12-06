@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/toast";
 import { CollectionLocationCard, type CollectionLocation } from "@/features/collections/components/collection-location-card";
 import { useSetCollectionSaved } from "@/features/collections/hooks/use-collections";
@@ -12,7 +11,6 @@ export function ExploreLocationsGrid({
 }: {
   locations: CollectionLocation[];
 }) {
-  const router = useRouter();
   const trpc = useTRPC();
   const savedQuery = useQuery(trpc.collections.getSavedIds.queryOptions());
   const setSaved = useSetCollectionSaved();
@@ -37,11 +35,6 @@ export function ExploreLocationsGrid({
           onToggleSaved={() => {
             if (savedQuery.isError) {
               toast.error("Could not check your saved collections. Please retry.");
-              return;
-            }
-            if (!savedQuery.data?.authenticated) {
-              toast.info("Sign in to save places to your collections");
-              router.push("/login");
               return;
             }
             setSaved.mutate({

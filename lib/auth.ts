@@ -53,8 +53,60 @@ const promotionWebhooks = polarWebhookSecret
     })
   : null;
 
+function validateUsername(value: string) {
+  if (
+    value.length < USERNAME_MIN_LENGTH ||
+    value.length > USERNAME_MAX_LENGTH
+  ) {
+    throw new APIError("BAD_REQUEST", { message: USERNAME_LENGTH_ERROR });
+  }
+  if (!USERNAME_PATTERN.test(value)) {
+    throw new APIError("BAD_REQUEST", { message: USERNAME_FORMAT_ERROR });
+  }
+  return normalizeUsername(value);
+}
+
+async function generateSocialUsername(name: string, userId: string) {
+  const rawBase = normalizeUsername(name).replace(/[^a-z0-9._]/g, "");
+  const base = (rawBase.length >= USERNAME_MIN_LENGTH ? rawBase : "user").slice(
+    0,
+    70,
+  );
+  const idSuffix = userId.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  if (!idSuffix) {
+    throw new APIError("INTERNAL_SERVER_ERROR", {
+      message: "Could not generate a username for this account.",
+    });
+  }
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const suffix = attempt === 0 ? idSuffix : `${idSuffix}_${attempt}`;
+    const username = `${base.slice(0, 99 - suffix.length)}_${suffix}`;
+    const existingUser = await prisma.user.findUnique({
+      where: { username },
+      select: { id: true },
+    });
+    if (!existingUser) return username;
+  }
+
+  throw new APIError("INTERNAL_SERVER_ERROR", {
+    message: "Could not generate a unique username for this account.",
+  });
+}
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
+  user: {
+    additionalFields: {
+      username: {
+        type: "string",
+        required: false,
+        input: true,
+        unique: true,
+      },
+    },
+  },
   session: {
     expiresIn: 60 * 60 * 24 * 30,
     updateAge: 60 * 60 * 24,
@@ -79,32 +131,33 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user, context) => {
-          if (context?.path !== "/sign-up/email") return;
-
-          if (
-            user.name.length < USERNAME_MIN_LENGTH ||
-            user.name.length > USERNAME_MAX_LENGTH
-          ) {
+          const isEmailSignUp = context?.path === "/sign-up/email";
+          const requestedUsername = user.username;
+          if (typeof requestedUsername !== "string" && isEmailSignUp) {
             throw new APIError("BAD_REQUEST", {
-              message: USERNAME_LENGTH_ERROR,
-            });
-          }
-          if (!USERNAME_PATTERN.test(user.name)) {
-            throw new APIError("BAD_REQUEST", {
-              message: USERNAME_FORMAT_ERROR,
+              message: "Username is required.",
             });
           }
 
-          const name = normalizeUsername(user.name);
-          const existingUser = await prisma.user.findFirst({
-            where: { name: { equals: name, mode: "insensitive" } },
+          const username =
+            typeof requestedUsername === "string"
+              ? validateUsername(requestedUsername)
+              : await generateSocialUsername(user.name, user.id);
+          const existingUser = await prisma.user.findUnique({
+            where: { username },
             select: { id: true },
           });
           if (existingUser) {
             throw new APIError("CONFLICT", { message: "Username is taken" });
           }
 
-          return { data: { ...user, name } };
+          return {
+            data: {
+              ...user,
+              name: isEmailSignUp ? username : user.name,
+              username,
+            },
+          };
         },
       },
     },

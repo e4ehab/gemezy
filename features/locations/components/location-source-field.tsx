@@ -95,10 +95,7 @@ export function LocationSourceField({
           <MapPinIcon className="size-5" />
         </div>
         <div>
-          <h2 className="font-semibold">Choose a place</h2>
-          <p className="text-sm text-muted-foreground">
-            Where should we pin your new gem?
-          </p>
+          <h2 className="font-semibold">Choose a place :</h2>
         </div>
       </div>
 

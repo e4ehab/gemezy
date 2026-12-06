@@ -7,6 +7,7 @@ import {
   BookmarkIcon,
   BookmarkOffIcon,
   CrownIcon,
+  HouseIcon,
   MapPinIcon,
   RefreshCwIcon,
   SparklesIcon,
@@ -15,12 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { getGoogleMapsUrl, getPublicLocationSharePath } from "@/features/locations/utils";
+import { getGoogleMapsUrl, getExploreLocationPath } from "@/features/locations/utils";
 import type { PaidPromotionPlan } from "@/features/locations/constants/promotion-plans";
 
 export type CollectionLocation = {
   id: string;
   ownerId: string;
+  isOwner?: boolean;
   shareId: string;
   locationName: string;
   publicId: string;
@@ -33,6 +35,7 @@ export type CollectionLocation = {
   address: string | null;
   mapsUrl: string;
   ownerName: string;
+  ownerUsername?: string;
   ownerImage: string | null;
   promotionPlan: PaidPromotionPlan | null;
 };
@@ -78,7 +81,7 @@ export function CollectionLocationCard({
   presentation = "default",
   eagerImage = false,
 }: CollectionLocationCardProps) {
-  const href = getPublicLocationSharePath(location.locationName);
+  const href = getExploreLocationPath(location.locationName);
 
   if (presentation === "explore") {
     return (
@@ -116,7 +119,7 @@ export function CollectionLocationCard({
             <span className="absolute -bottom-16 -right-8 size-48 rounded-full bg-sidebar-accent/40 blur-3xl" />
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex size-16 items-center justify-center rounded-2xl border border-white/40 bg-background/70 text-primary shadow-xl backdrop-blur-md transition duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                <MapPinIcon className="size-8" aria-hidden="true" />
+                <HouseIcon className="size-8" aria-hidden="true" />
               </span>
             </span>
           </>
@@ -235,6 +238,10 @@ function ExploreCollectionLocationCard({
   eagerImage: boolean;
   onToggleSaved: () => void;
 }) {
+  const creatorHref = location.ownerUsername
+    ? `/friends/${encodeURIComponent(location.ownerUsername)}`
+    : null;
+
   return (
     <Card className="group relative flex h-full flex-col gap-0 overflow-hidden rounded-3xl border border-sidebar-border bg-sidebar py-0 font-sans shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-sidebar-accent/40 hover:shadow-xl">
       <div className="relative aspect-[5/3] w-full shrink-0 overflow-hidden rounded-t-3xl bg-linear-to-br from-primary/10 via-background to-accent/20">
@@ -273,21 +280,47 @@ function ExploreCollectionLocationCard({
 
       <CardContent className="flex grow flex-col gap-2.5 p-3.5 sm:p-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Avatar className="size-7 shrink-0 border border-primary/10">
-            <AvatarImage
-              src={location.ownerImage ?? undefined}
-              alt={`${location.ownerName}'s profile picture`}
-            />
-            <AvatarFallback className="bg-primary/10 text-[10px] font-semibold uppercase text-primary">
-              {location.ownerName.slice(0, 1)}
-            </AvatarFallback>
-          </Avatar>
-          <p className="min-w-0 truncate text-xs text-muted-foreground">
-            Shared by{" "}
-            <span className="font-medium text-foreground/80">
-              {location.ownerName}
-            </span>
-          </p>
+          {creatorHref ? (
+            <Link
+              href={creatorHref}
+              aria-label={`View ${location.ownerName}'s profile`}
+              className="flex min-w-0 items-center gap-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Avatar className="size-7 shrink-0 border border-primary/10">
+                <AvatarImage
+                  src={location.ownerImage ?? undefined}
+                  alt=""
+                />
+                <AvatarFallback className="bg-primary/10 text-[10px] font-semibold uppercase text-primary">
+                  {location.ownerName.slice(0, 1)}
+                </AvatarFallback>
+              </Avatar>
+              <p className="min-w-0 truncate text-xs text-muted-foreground">
+                Shared by{" "}
+                <span className="font-medium text-foreground/80">
+                  {location.ownerName}
+                </span>
+              </p>
+            </Link>
+          ) : (
+            <>
+              <Avatar className="size-7 shrink-0 border border-primary/10">
+                <AvatarImage
+                  src={location.ownerImage ?? undefined}
+                  alt={`${location.ownerName}'s profile picture`}
+                />
+                <AvatarFallback className="bg-primary/10 text-[10px] font-semibold uppercase text-primary">
+                  {location.ownerName.slice(0, 1)}
+                </AvatarFallback>
+              </Avatar>
+              <p className="min-w-0 truncate text-xs text-muted-foreground">
+                Shared by{" "}
+                <span className="font-medium text-foreground/80">
+                  {location.ownerName}
+                </span>
+              </p>
+            </>
+          )}
           <Button
             type="button"
             variant="ghost"
@@ -357,7 +390,7 @@ function ExploreCollectionLocationCard({
             className="group/location-action relative flex min-h-12 w-full items-center rounded-xl pr-12 text-sm font-medium text-foreground outline-none transition-colors hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="flex min-w-0 items-center gap-2">
-              <MapPinIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <HouseIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span className="truncate">View location</span>
             </span>
           </Link>
@@ -369,7 +402,7 @@ function ExploreCollectionLocationCard({
             title="Open in Google Maps"
             className="absolute right-0 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-primary outline-none transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ArrowUpRightIcon className="size-4" aria-hidden="true" />
+            <MapPinIcon className="size-4" aria-hidden="true" />
           </a>
         </footer>
       </CardContent>

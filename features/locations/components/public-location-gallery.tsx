@@ -3,13 +3,13 @@
 import Image from "next/image";
 import { useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, MapPinIcon } from "lucide-react";
-import type { PublicLocation } from "@/features/locations/server/public-location";
+import type { ExploreLocation } from "@/features/locations/server/explore-location";
 
 export function PublicLocationGallery({
   location,
 }: {
   location: Pick<
-    PublicLocation,
+    ExploreLocation,
     "name" | "images" | "imagePositionX" | "imagePositionY"
   >;
 }) {
