@@ -30,7 +30,7 @@ import {
 
 const registerSchema = z
   .object({
-    name: z
+    username: z
       .string()
       .min(USERNAME_MIN_LENGTH, `Username must be at least ${USERNAME_MIN_LENGTH} characters`)
       .max(USERNAME_MAX_LENGTH, `Username must be at most ${USERNAME_MAX_LENGTH} characters`)
@@ -53,7 +53,7 @@ export function RegisterForm() {
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      name: "",
+      username: "",
       email: "",
       password: "",
       confirmPassword: "",
@@ -87,7 +87,8 @@ export function RegisterForm() {
       );
       await authClient.signUp.email(
         {
-          name: values.name,
+          name: values.username,
+          username: values.username,
           email: values.email,
           password: values.password,
           callbackURL,
@@ -185,7 +186,7 @@ export function RegisterForm() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
           <FormField
             control={form.control}
-            name="name"
+            name="username"
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-white">Username</FormLabel>

@@ -22,9 +22,8 @@ import {
   useSendFriendRequest,
 } from "@/features/friends/hooks/use-friends";
 import {
+  getExploreLocationPath,
   getGoogleMapsUrl,
-  getLocationSharePath,
-  getPublicLocationSharePath,
 } from "@/features/locations/utils";
 import type { AppRouter } from "@/trpc/routers/_app";
 
@@ -129,7 +128,7 @@ export function FriendIdView({
           <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">
             {data.friend.name}
           </h1>
-          <p className="font-mono text-xs text-muted-foreground">{data.friend.publicId}</p>
+          <p className="text-sm text-primary">@{data.friend.username}</p>
         </div>
       </header>
 
@@ -188,9 +187,7 @@ export function FriendIdView({
                 <CardContent className="flex flex-col gap-2 sm:flex-row">
                   <Link
                     href={
-                      location.shareSlug
-                        ? getPublicLocationSharePath(location.shareSlug)
-                        : getLocationSharePath(location.shareId)
+                      getExploreLocationPath(location.locationName)
                     }
                     className={`${buttonVariants()} min-h-11 w-full sm:flex-1`}
                   >

@@ -3,7 +3,11 @@ import { z } from "zod";
 import prisma from "@/lib/db";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { FRIEND_PUBLIC_ID_PATTERN } from "@/features/friends/constants";
-import { USERNAME_PATTERN } from "@/features/auth/username";
+import {
+  normalizeUsername,
+  USERNAME_MAX_LENGTH,
+  USERNAME_PATTERN,
+} from "@/features/auth/username";
 import { getPublicLocationShareSlugMap } from "@/features/locations/server/share-slugs";
 import {
   ACCEPTED_FRIENDSHIP_STATUS,
@@ -19,18 +23,25 @@ import {
   isLocationVisibleToFriend,
 } from "@/features/friends/server/policies";
 
-const publicIdInput = z
-  .string()
-  .trim()
-  .toUpperCase()
-  .regex(FRIEND_PUBLIC_ID_PATTERN, "Enter a valid friend ID, for example GEM@12345678.");
 const usernameInput = z
   .string()
   .trim()
   .toLowerCase()
   .min(2)
-  .max(100)
+  .max(USERNAME_MAX_LENGTH)
   .regex(USERNAME_PATTERN, "Enter a valid username.");
+const publicIdInput = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(FRIEND_PUBLIC_ID_PATTERN, "Enter a valid user ID.");
+const usernameSearchInput = z
+  .string()
+  .trim()
+  .min(1)
+  .max(USERNAME_MAX_LENGTH)
+  .transform(normalizeUsername)
+  .refine((username) => USERNAME_PATTERN.test(username), "Enter a valid username.");
 
 function isUniqueConstraintError(error: unknown) {
   return (
@@ -65,8 +76,8 @@ export const friendsRouter = createTRPCRouter({
         orderBy: { updatedAt: "desc" },
         select: {
           senderId: true,
-          sender: { select: { publicId: true, name: true, image: true } },
-          recipient: { select: { publicId: true, name: true, image: true } },
+          sender: { select: { publicId: true, username: true, name: true, image: true } },
+          recipient: { select: { publicId: true, username: true, name: true, image: true } },
         },
       }),
       prisma.friendRequest.findMany({
@@ -75,7 +86,7 @@ export const friendsRouter = createTRPCRouter({
         select: {
           id: true,
           createdAt: true,
-          sender: { select: { publicId: true, name: true, image: true } },
+          sender: { select: { publicId: true, username: true, name: true, image: true } },
         },
       }),
       prisma.friendRequest.findMany({
@@ -84,7 +95,7 @@ export const friendsRouter = createTRPCRouter({
         select: {
           id: true,
           createdAt: true,
-          recipient: { select: { publicId: true, name: true, image: true } },
+          recipient: { select: { publicId: true, username: true, name: true, image: true } },
         },
       }),
     ]);
@@ -104,10 +115,35 @@ export const friendsRouter = createTRPCRouter({
       orderBy: { createdAt: "desc" },
       select: {
         createdAt: true,
-        blocked: { select: { publicId: true, name: true, image: true } },
+        blocked: { select: { publicId: true, username: true, name: true, image: true } },
       },
     }),
   ),
+
+  searchUsers: protectedProcedure
+    .input(z.object({ search: usernameSearchInput }))
+    .query(async ({ ctx, input }) => {
+      const users = await prisma.user.findMany({
+        where: {
+          username: { contains: input.search, mode: "insensitive" },
+          OR: [
+            { id: ctx.session.user.id },
+            {
+              blocksCreated: { none: { blockedId: ctx.session.user.id } },
+              blocksReceived: { none: { blockerId: ctx.session.user.id } },
+            },
+          ],
+        },
+        orderBy: { username: "asc" },
+        take: 10,
+        select: { id: true, username: true, name: true, image: true },
+      });
+
+      return users.map(({ id, ...user }) => ({
+        ...user,
+        isSelf: id === ctx.session.user.id,
+      }));
+    }),
 
   getByUsername: protectedProcedure
     .input(
@@ -116,17 +152,16 @@ export const friendsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const normalizedUsername = input.username.toLowerCase();
-      const friend = await prisma.user.findFirst({
-        where: FRIEND_PUBLIC_ID_PATTERN.test(normalizedUsername)
-          ? { publicId: normalizedUsername.toUpperCase() }
-          : {
-              name: {
-                equals: usernameInput.parse(normalizedUsername),
-                mode: "insensitive",
-              },
-            },
-        select: { id: true, publicId: true, name: true, image: true },
+      const normalizedUsername = usernameInput.parse(input.username);
+      const friend = await prisma.user.findUnique({
+        where: { username: normalizedUsername },
+        select: {
+          id: true,
+          publicId: true,
+          username: true,
+          name: true,
+          image: true,
+        },
       });
       if (!friend) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Friend not found." });
@@ -191,6 +226,7 @@ export const friendsRouter = createTRPCRouter({
       return {
         friend: {
           publicId: friend.publicId,
+          username: friend.username,
           name: friend.name,
           image: friend.image,
         },

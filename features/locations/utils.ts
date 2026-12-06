@@ -17,6 +17,17 @@ export function normalizeLocationName(name: string) {
     .replace(/^-|-$/g, '');
 }
 
+export function parseLocationTags(value: string) {
+  return [
+    ...new Set(
+      value
+        .split(/[#,]/)
+        .map((tag) => tag.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+}
+
 export function cleanPromotionCheckoutReturnUrl(url: URL) {
   for (const parameter of [
     "promotion",
@@ -105,8 +116,8 @@ export function getLegacyLocationPublicShareSlugs(
   );
 }
 
-export function getPublicLocationSharePath(slug: string) {
-  return `/location/${encodeURIComponent(slug)}`;
+export function getExploreLocationPath(slug: string) {
+  return `/explore/${encodeURIComponent(slug)}`;
 }
 
 export function isGoogleMapsShareUrl(value: string) {

@@ -34,10 +34,8 @@ export function LocationDetailsFields({
   return (
     <section className="space-y-5 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-foreground/10 sm:p-7">
       <div>
-        <h2 className="font-semibold">Give it a name</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Make it easy to find in your collection later.
-        </p>
+        <h2 className="font-semibold">Name</h2>
+
       </div>
       <div className="space-y-2">
         <label htmlFor="location-display-name" className="text-sm font-medium">
@@ -72,9 +70,6 @@ export function LocationDetailsFields({
           autoComplete="off"
           aria-describedby="location-url-name-help"
         />
-        <p id="location-url-name-help" className="text-xs leading-5 text-muted-foreground">
-          Lowercase letters, numbers, and hyphens only. This must be unique and is used in the URL.
-        </p>
       </div>
       <div className="space-y-2">
         <label htmlFor="location-description" className="text-sm font-medium">
@@ -94,18 +89,18 @@ export function LocationDetailsFields({
       <div className="space-y-2">
         <label htmlFor="location-tags" className="text-sm font-medium">
           Search tags{" "}
-          <span className="font-normal text-muted-foreground">(optional, up to 10)</span>
+          <span className="font-normal text-muted-foreground">(optional)</span>
         </label>
         <Input
           id="location-tags"
           className="min-h-11"
           value={tagsInput}
           onChange={(event) => onTagsInputChange(event.currentTarget.value)}
-          placeholder="restaurant, brunch, date night"
+          placeholder="#Cafe"
           maxLength={320}
         />
         <p className="text-xs leading-5 text-muted-foreground">
-          Separate tags with commas. Search for any tag in the navbar.
+          Add # before each tag,
         </p>
         {hasInvalidTags && (
           <p role="alert" className="text-sm text-destructive">

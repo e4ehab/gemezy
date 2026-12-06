@@ -633,8 +633,6 @@ export function LocationIdView({
 
               <LocationSharingPanel
                 slug={slug}
-                shareId={location.shareId}
-                shareSlug={location.shareSlug}
                 name={location.name}
                 mapsUrl={mapsUrl}
                 visibility={location.visibility}

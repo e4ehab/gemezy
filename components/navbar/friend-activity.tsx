@@ -306,7 +306,7 @@ export function FriendActivity() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{request.sender.name}</p>
                       <p className="font-mono text-xs text-muted-foreground">
-                        {request.sender.publicId}
+                        @{request.sender.username}
                       </p>
                     </div>
                   </div>

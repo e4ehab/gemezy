@@ -20,6 +20,16 @@ export function useUpdateProfileName() {
     }),
   );
 }
+export function useUpdateProfileUsername() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+
+  return useMutation(
+    trpc.profile.updateUsername.mutationOptions({
+      onSuccess: () => queryClient.invalidateQueries(trpc.profile.me.queryFilter()),
+    }),
+  );
+}
 
 export function useUpdateProfileImage() {
   const trpc = useTRPC();

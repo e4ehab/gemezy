@@ -112,7 +112,7 @@ export function LocationImagesField({
         <p className="mt-1 text-sm text-muted-foreground">
           {isMobile
             ? "Use the arrow buttons to reorder photos. The first photo is the main card image. Add up to "
-            : "Drag photos or use the arrow buttons to reorder them. The first photo is the main card image. Add up to "}
+            : "The first photo is the main card image. Add up to "}
           {MAX_LOCATION_IMAGES} photos, up to 5 MB each.
         </p>
       </div>
@@ -240,7 +240,7 @@ export function LocationImagesField({
       )}
 
       {mainImage && mainPreviewUrl && (
-        <div className="space-y-4 rounded-xl border border-primary/20 bg-primary/[0.03] p-4">
+        <div className="space-y-4 rounded-xl border border-primary/20 bg-primary/3 p-4">
           <div>
             <h3 className="text-sm font-semibold">Crop main card image</h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -249,7 +249,7 @@ export function LocationImagesField({
             </p>
           </div>
           <div className="mx-auto w-full max-w-md">
-            <div className="relative aspect-[16/10] overflow-hidden rounded-xl border bg-muted shadow-sm">
+            <div className="relative aspect-16/10 overflow-hidden rounded-xl border bg-muted shadow-sm">
               <Image
                 src={mainPreviewUrl}
                 alt="Main location photo crop preview"

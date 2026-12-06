@@ -15,6 +15,7 @@ datasource db {
 model User {
   id            String   @id
   publicId      String   @unique(map: "user_publicId_key") @default(dbgenerated("generate_user_public_id()"))
+  username      String   @unique(map: "user_username_key")
   name          String
   email         String
   emailVerified Boolean  @default(false)
@@ -34,7 +35,6 @@ model User {
   account_type   String?         @default("public")
 
   @@unique([email])
-  @@unique([name], map: "user_name_key")
   @@map("user")
 }
 

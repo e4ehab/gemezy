@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { normalizeFriendProfileRouteParam } from "../utils";
 import {
   canRemoveFriendship,
   canCancelFriendRequest,
@@ -12,6 +13,22 @@ import {
   getFriendRequestResponseStatus,
   isLocationVisibleToFriend,
 } from "./policies";
+
+test("friend profile routes accept encoded public IDs", () => {
+  assert.equal(
+    normalizeFriendProfileRouteParam("GEM%4093653042"),
+    "gem@93653042",
+  );
+});
+
+test("friend profile routes accept case-insensitive usernames", () => {
+  assert.equal(normalizeFriendProfileRouteParam("Alice.Doe_7"), "alice.doe_7");
+});
+
+test("friend profile routes reject malformed identifiers", () => {
+  assert.equal(normalizeFriendProfileRouteParam("GEM%ZZ93653042"), null);
+  assert.equal(normalizeFriendProfileRouteParam("Jane Doe"), null);
+});
 
 test("a new pair can send a friend request", () => {
   assert.deepEqual(classifyRequestPair("alice", []), { kind: "new" });

@@ -1,0 +1,1 @@
+export const PUBLIC_NAME_MAX_LENGTH = 100;

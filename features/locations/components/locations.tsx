@@ -20,11 +20,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  getGoogleMapsUrl,
-  getLocationSharePath,
-  getPublicLocationSharePath,
-} from "@/features/locations/utils";
+import { getGoogleMapsUrl } from "@/features/locations/utils";
+import { shareGoogleMapsLocation } from "@/features/locations/share";
+import { LOCATION_CARD_IMAGE_SIZES } from "@/features/locations/lib/image-prefetch";
 import {
   LOCATION_VISIBILITY_FILTERS,
   type LocationVisibilityFilter,
@@ -38,8 +36,8 @@ import {
   LayoutGridIcon,
   ListIcon,
   MapPinIcon,
-  MessageCircleIcon,
   PlusIcon,
+  Share2Icon,
 } from "lucide-react";
 
 type SavedLocation =
@@ -93,12 +91,12 @@ function LocationActions({
   location,
   isMobile,
   onCopyLocationId,
-  onShareOnWhatsApp,
+  onShareLocation,
 }: {
   location: SavedLocation;
   isMobile: boolean;
   onCopyLocationId: (publicId: string) => void;
-  onShareOnWhatsApp: (location: SavedLocation) => void;
+  onShareLocation: (location: SavedLocation) => void;
 }) {
   return (
     <DropdownMenu>
@@ -113,9 +111,9 @@ function LocationActions({
         <EllipsisIcon className="size-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuItem onClick={() => onShareOnWhatsApp(location)}>
-          <MessageCircleIcon />
-          Share on WhatsApp
+        <DropdownMenuItem onClick={() => onShareLocation(location)}>
+          <Share2Icon />
+          Share location
         </DropdownMenuItem>
         <DropdownMenuItem
           render={
@@ -165,6 +163,7 @@ export function Locations({
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
   const hasFilters = Boolean(searchQuery) || visibility !== "ALL";
   const visibilityLabel = visibilityLabels[visibility];
+  const firstImageIndex = locations.findIndex((location) => Boolean(location.images?.[0]));
 
   const copyLocationId = async (publicId: string) => {
     try {
@@ -175,27 +174,16 @@ export function Locations({
     }
   };
 
-  const shareLocationOnWhatsApp = (location: (typeof locations)[number]) => {
+  const shareLocation = async (location: (typeof locations)[number]) => {
     if (location.visibility === "PRIVATE") {
       toast.info("Make this location public or friends only before sharing");
       return;
     }
-    const locationUrl = new URL(
-      location.visibility === "PUBLIC" && location.shareSlug
-        ? getPublicLocationSharePath(location.shareSlug)
-        : getLocationSharePath(location.shareId),
-      window.location.origin,
-    ).toString();
-    const mapsUrl = getGoogleMapsUrl(location.mapsUrl);
-    const message = `Check out ${location.name}\n${locationUrl}\nOpen in Google Maps: ${mapsUrl}`;
     try {
-      window.open(
-        `https://wa.me/?text=${encodeURIComponent(message)}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
-    } catch {
-      toast.error("Could not open WhatsApp to share this location");
+      await shareGoogleMapsLocation(location.name, location.mapsUrl);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      toast.error("Could not share this location");
     }
   };
 
@@ -290,13 +278,81 @@ export function Locations({
 
   return (
     <>
-    {viewControls}
-    <div className={viewMode === "cards" ? "grid grid-cols-1 gap-4 pb-6 sm:auto-rows-fr sm:grid-cols-2 sm:gap-6 sm:pb-8 lg:grid-cols-3 xl:grid-cols-4" : "flex flex-col gap-3 pb-6"}>
-      {locations.map((location) => {
-        const images = location.images ?? [];
+      {viewControls}
+      <div
+        className={
+          viewMode === "cards"
+            ? "grid grid-cols-1 gap-4 pb-6 sm:auto-rows-fr sm:grid-cols-2 sm:gap-6 sm:pb-8 lg:grid-cols-3 xl:grid-cols-4"
+            : "hidden"
+        }
+      >
+        {locations.map((location, index) => {
+          const images = location.images ?? [];
 
-        if (viewMode === "list") {
           return (
+            <article
+              key={location.id}
+              className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar shadow-sm transition-all duration-300 hover:border-sidebar-accent/40 hover:shadow-xl"
+            >
+              <Link
+                href={`/locations/${encodeURIComponent(location.slug)}`}
+                className="rounded-t-2xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                aria-label={`Open details for ${location.name}`}
+              >
+                <div className="relative flex h-32 w-full shrink-0 items-center justify-center overflow-hidden bg-linear-to-br from-primary/20 via-sidebar-accent/15 to-muted sm:h-40">
+                  {images[0] ? (
+                    <Image
+                      src={images[0]}
+                      alt={location.name}
+                      fill
+                      preload={index === firstImageIndex}
+                      sizes={LOCATION_CARD_IMAGE_SIZES}
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      style={{
+                        objectPosition: `${location.imagePositionX}% ${location.imagePositionY}%`,
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <div className="absolute inset-0 opacity-35 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-size-[28px_28px]" />
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 400 180"
+                        className="absolute inset-0 size-full text-primary/30"
+                        fill="none"
+                        preserveAspectRatio="xMidYMid slice"
+                      >
+                        <path d="M-20 132C58 116 62 48 142 58s84 94 160 69 87-82 137-76" stroke="currentColor" strokeWidth="12" />
+                        <path d="M-20 132C58 116 62 48 142 58s84 94 160 69 87-82 137-76" stroke="var(--sidebar)" strokeDasharray="3 9" strokeLinecap="round" strokeWidth="2" />
+                        <path d="M66 190c8-38 38-42 39-80s-26-56-18-117M285 190c-20-40-10-68 14-91s52-26 67-99" stroke="currentColor" strokeOpacity=".55" strokeWidth="3" />
+                      </svg>
+                      <div className="relative flex size-14 items-center justify-center rounded-2xl border border-white/60 bg-background/85 text-primary shadow-lg backdrop-blur transition duration-300 group-hover:scale-110 group-hover:-rotate-3">
+                        <MapPinIcon className="size-7" />
+                      </div>
+                    </>
+                  )}
+                </div>
+              </Link>
+
+              <div className="grow p-3 sm:p-4">
+                <LocationSummary location={location} showIcon />
+              </div>
+
+              <div className="absolute right-2 top-2 z-10">
+                <LocationActions
+                  location={location}
+                  isMobile={isMobile}
+                  onCopyLocationId={copyLocationId}
+                  onShareLocation={shareLocation}
+                />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {viewMode === "list" && (
+        <div className="flex flex-col gap-3 pb-6">
+          {locations.map((location) => (
             <article
               key={location.id}
               className="flex items-center justify-between gap-3 rounded-2xl border border-sidebar-border bg-sidebar p-3 shadow-sm transition-colors hover:border-sidebar-accent/40 sm:p-4"
@@ -306,99 +362,38 @@ export function Locations({
                 location={location}
                 isMobile={isMobile}
                 onCopyLocationId={copyLocationId}
-                onShareOnWhatsApp={shareLocationOnWhatsApp}
+                onShareLocation={shareLocation}
               />
             </article>
-          );
-        }
-
-        return (
-          <article
-            key={location.id}
-            className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar shadow-sm transition-all duration-300 hover:border-sidebar-accent/40 hover:shadow-xl"
+          ))}
+        </div>
+      )}
+      <nav
+        aria-label="Location pages"
+        className="flex items-center justify-between gap-3 border-t border-border py-4"
+      >
+        <p className="text-sm text-muted-foreground">
+          Page {page} of {totalPages || 1}
+        </p>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!hasPreviousPage || isFetching}
+            onClick={() => onPageChange(Math.max(1, page - 1))}
           >
-            <Link
-              href={`/locations/${encodeURIComponent(location.slug)}`}
-              className="rounded-t-2xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              aria-label={`Open details for ${location.name}`}
-            >
-              <div className="relative flex h-32 w-full shrink-0 items-center justify-center overflow-hidden bg-linear-to-br from-primary/20 via-sidebar-accent/15 to-muted sm:h-40">
-                {images[0] ? (
-                  <Image
-                    src={images[0]}
-                    alt={location.name}
-                    fill
-                    unoptimized
-                    sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    style={{
-                      objectPosition: `${location.imagePositionX}% ${location.imagePositionY}%`,
-                    }}
-                  />
-                ) : (
-                  <>
-                    <div className="absolute inset-0 opacity-35 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-size-[28px_28px]" />
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 400 180"
-                      className="absolute inset-0 size-full text-primary/30"
-                      fill="none"
-                      preserveAspectRatio="xMidYMid slice"
-                    >
-                      <path d="M-20 132C58 116 62 48 142 58s84 94 160 69 87-82 137-76" stroke="currentColor" strokeWidth="12" />
-                      <path d="M-20 132C58 116 62 48 142 58s84 94 160 69 87-82 137-76" stroke="var(--sidebar)" strokeDasharray="3 9" strokeLinecap="round" strokeWidth="2" />
-                      <path d="M66 190c8-38 38-42 39-80s-26-56-18-117M285 190c-20-40-10-68 14-91s52-26 67-99" stroke="currentColor" strokeOpacity=".55" strokeWidth="3" />
-                    </svg>
-                    <div className="relative flex size-14 items-center justify-center rounded-2xl border border-white/60 bg-background/85 text-primary shadow-lg backdrop-blur transition duration-300 group-hover:scale-110 group-hover:-rotate-3">
-                      <MapPinIcon className="size-7" />
-                    </div>
-                  </>
-                )}
-              </div>
-            </Link>
-
-            <div className="grow p-3 sm:p-4">
-              <LocationSummary location={location} showIcon />
-            </div>
-
-            <div className="absolute right-2 top-2 z-10">
-              <LocationActions
-                location={location}
-                isMobile={isMobile}
-                onCopyLocationId={copyLocationId}
-                onShareOnWhatsApp={shareLocationOnWhatsApp}
-              />
-            </div>
-          </article>
-        );
-      })}
-    </div>
-    <nav
-      aria-label="Location pages"
-      className="flex items-center justify-between gap-3 border-t border-border py-4"
-    >
-      <p className="text-sm text-muted-foreground">
-        Page {page} of {totalPages || 1}
-      </p>
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!hasPreviousPage || isFetching}
-          onClick={() => onPageChange(Math.max(1, page - 1))}
-        >
-          Previous
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!hasNextPage || isFetching}
-          onClick={() => onPageChange(page + 1)}
-        >
-          Next
-        </Button>
-      </div>
-    </nav>
+            Previous
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!hasNextPage || isFetching}
+            onClick={() => onPageChange(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </nav>
     </>
   );
 }

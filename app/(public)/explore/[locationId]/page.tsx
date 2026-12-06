@@ -1,41 +1,40 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { PublicLocationView } from "@/features/locations/components/public-location-view";
-import { getPublicLocationBySlug } from "@/features/locations/server/public-location";
-import { getPublicLocationSharePath } from "@/features/locations/utils";
-import { auth } from "@/lib/auth";
+import { ExploreLocationView } from "@/features/explore/components/explore-location-view";
+import { getExploreLocationPath } from "@/features/locations/utils";
+import { getExploreLocationBySlug } from "@/features/locations/server/explore-location";
+import { requireAuth } from "@/lib/auth-utils";
 
-type PublicLocationPageProps = {
+type ExploreLocationPageProps = {
   params: Promise<{ locationId: string }>;
 };
 
 const fallbackMetadata: Metadata = {
-  title: "Shared location | GemEzy",
+  title: "Explore location | GemEzy",
   robots: { index: false, follow: false },
 };
 
 export async function generateMetadata({
   params,
-}: PublicLocationPageProps): Promise<Metadata> {
+}: ExploreLocationPageProps): Promise<Metadata> {
   const { locationId } = await params;
-  const location = await getPublicLocationBySlug(locationId);
+  const session = await requireAuth(getExploreLocationPath(locationId));
+  const location = await getExploreLocationBySlug(locationId, session.user.id);
   if (!location) return fallbackMetadata;
 
   const description =
     location.description?.trim() || `Explore ${location.name} on GemEzy.`;
+  const url = getExploreLocationPath(location.locationName);
 
   return {
     title: `${location.name} | GemEzy`,
     description,
-    alternates: {
-      canonical: getPublicLocationSharePath(location.locationName),
-    },
+    alternates: { canonical: url },
     openGraph: {
       type: "article",
       title: `${location.name} | GemEzy`,
       description,
-      url: getPublicLocationSharePath(location.locationName),
+      url,
       siteName: "GemEzy",
       images: location.images[0]
         ? [{ url: location.images[0], alt: location.name }]
@@ -47,29 +46,24 @@ export async function generateMetadata({
       description,
       images: location.images[0] ? [location.images[0]] : undefined,
     },
-    robots: { index: true, follow: true },
+    robots: { index: false, follow: false },
   };
 }
 
-export default async function PublicLocationPage({
+export default async function ExploreLocationPage({
   params,
-}: PublicLocationPageProps) {
+}: ExploreLocationPageProps) {
   const { locationId } = await params;
-  const [location, session] = await Promise.all([
-    getPublicLocationBySlug(locationId),
-    auth.api.getSession({ headers: await headers() }),
-  ]);
+  const session = await requireAuth(getExploreLocationPath(locationId));
+  const location = await getExploreLocationBySlug(locationId, session.user.id);
   if (!location) notFound();
 
   const { userId, ...publicLocation } = location;
-  const isAuthenticated = Boolean(session);
-  const isOwner = session?.user.id === userId;
 
   return (
-    <PublicLocationView
+    <ExploreLocationView
       location={publicLocation}
-      isAuthenticated={isAuthenticated}
-      isOwner={isOwner}
+      isOwner={session.user.id === userId}
     />
   );
 }

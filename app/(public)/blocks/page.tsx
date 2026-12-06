@@ -4,8 +4,8 @@ import { requireAuth } from "@/lib/auth-utils";
 import { HydrateClient } from "@/trpc/server";
 
 export default async function BlockedUsersPage() {
-  const session = await requireAuth();
-  const initialData = await prefetchBlockedUsers(session);
+  await requireAuth();
+  const initialData = await prefetchBlockedUsers();
 
   return (
     <HydrateClient>

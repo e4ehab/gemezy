@@ -3,15 +3,17 @@ import test from "node:test";
 import {
   getLocationPromotionState,
 } from "./constants/promotion-plans";
+import { getGoogleMapsShareData } from "./share";
 import {
   cleanPromotionCheckoutReturnUrl,
+  getExploreLocationPath,
   getLocationMapEmbedUrl,
   getLegacyLocationRouteSlugs,
   getLocationSharePath,
   getLocationPublicShareSlugs,
   getLocationRouteSlugs,
-  getPublicLocationSharePath,
   normalizeLocationName,
+  parseLocationTags,
 } from "./utils";
 
 test("removes Polar checkout tokens and status from the success URL", () => {
@@ -30,12 +32,31 @@ test("normalizes LocationName values for URL use", () => {
   assert.equal(normalizeLocationName("  "), "");
 });
 
-test("uses the guest location route for public shares and preserves legacy share links", () => {
-  assert.equal(getPublicLocationSharePath("cafe by the river"), "/location/cafe%20by%20the%20river");
+test("parses hashtag-separated tags and keeps comma-separated entries compatible", () => {
+  assert.deepEqual(
+    parseLocationTags("#Restaurant #Brunch #date-night"),
+    ["restaurant", "brunch", "date-night"],
+  );
+  assert.deepEqual(parseLocationTags("restaurant, brunch"), ["restaurant", "brunch"]);
+});
+
+test("uses the Explore detail route for public locations and preserves legacy share links", () => {
+  assert.equal(getExploreLocationPath("cafe by the river"), "/explore/cafe%20by%20the%20river");
   assert.equal(
     getLocationSharePath("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
     "/share/locations/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   );
+});
+
+test("shares the Google Maps destination instead of a GemEzy location page", () => {
+  const shareData = getGoogleMapsShareData("Riverside Cafe", "Riverside Cafe, Cairo");
+
+  assert.equal(shareData.title, "Riverside Cafe");
+  assert.equal(
+    shareData.url,
+    "https://www.google.com/maps/search/?api=1&query=Riverside%20Cafe%2C%20Cairo",
+  );
+  assert.equal(shareData.text, "Riverside Cafe on Google Maps");
 });
 
 test("builds an interactive public map without accepting invalid coordinates", () => {
