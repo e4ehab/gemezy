@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { LOCATIONS_PAGE_SIZE } from "@/features/locations/params";
-import { prefetchLocationCardImage } from "@/features/locations/lib/image-prefetch";
+import { prefetchLocationImage } from "@/features/locations/lib/image-prefetch";
 import { useTRPC } from "@/trpc/client";
 
 export function LocationImagesPrefetcher() {
@@ -25,12 +25,13 @@ export function LocationImagesPrefetcher() {
       .then(({ items }) => {
         if (cancelled) return;
         for (const location of items) {
-          const image = location.images?.[0];
-          if (image) prefetchLocationCardImage(image);
+          for (const image of location.images ?? []) {
+            if (image) prefetchLocationImage(image);
+          }
         }
       })
       .catch((error: unknown) => {
-        console.error("Could not prefetch location card images", error);
+        console.error("Could not prefetch first-page location images", error);
       });
 
     return () => {
