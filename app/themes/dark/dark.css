@@ -1,29 +1,27 @@
 .dark {
   color-scheme: dark;
 
-  /* Cool obsidian, deeper than graphite */
-  --background: oklch(0.145 0.016 268);
-  --foreground: oklch(0.96 0.01 260);
+  --background: #1F1F1F;
+  --foreground: #CCCCCC;
 
-  --card: oklch(0.21 0.024 268);
-  --card-foreground: oklch(0.96 0.01 260);
+  --card: #252526;
+  --card-foreground: #CCCCCC;
 
-  --popover: oklch(0.22 0.022 268);
-  --popover-foreground: oklch(0.96 0.01 260);
+  --popover: #252526;
+  --popover-foreground: #CCCCCC;
 
-  /* Moonstone */
-  --primary: oklch(0.78 0.12 272);
-  --primary-foreground: oklch(0.18 0.04 272);
-  --primary-hover: oklch(0.84 0.1 272);
+  --primary: #0E639C;
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #1177BB;
 
-  --secondary: oklch(0.27 0.024 268);
-  --secondary-foreground: oklch(0.94 0.01 260);
+  --secondary: #2D2D30;
+  --secondary-foreground: #CCCCCC;
 
-  --muted: oklch(0.26 0.02 268);
-  --muted-foreground: oklch(0.76 0.02 260);
+  --muted: #2D2D30;
+  --muted-foreground: #9D9D9D;
 
-  --accent: oklch(0.32 0.05 268);
-  --accent-foreground: oklch(0.94 0.02 268);
+  --accent: #04395E;
+  --accent-foreground: #FFFFFF;
 
   --destructive: oklch(0.7 0.18 22);
   --destructive-foreground: oklch(0.98 0.005 22);
@@ -37,9 +35,9 @@
   --info: oklch(0.74 0.1 245);
   --info-foreground: oklch(0.18 0.03 245);
 
-  --border: oklch(0.72 0.02 268 / 22%);
-  --input: oklch(0.78 0.02 268 / 32%);
-  --ring: oklch(0.78 0.12 272);
+  --border: #3C3C3C;
+  --input: #3C3C3C;
+  --ring: #007FD4;
 
   --chart-1: oklch(0.78 0.1 268);
   --chart-2: oklch(0.74 0.12 200);
@@ -47,12 +45,12 @@
   --chart-4: oklch(0.72 0.12 330);
   --chart-5: oklch(0.7 0.08 150);
 
-  --sidebar: oklch(0.125 0.018 268);
-  --sidebar-foreground: oklch(0.94 0.01 260);
-  --sidebar-primary: oklch(0.78 0.12 272);
-  --sidebar-primary-foreground: oklch(0.18 0.04 272);
-  --sidebar-accent: oklch(0.26 0.04 268);
-  --sidebar-accent-foreground: oklch(0.95 0.015 268);
-  --sidebar-border: oklch(0.8 0.02 268 / 14%);
-  --sidebar-ring: oklch(0.74 0.09 268);
+  --sidebar: #181818;
+  --sidebar-foreground: #CCCCCC;
+  --sidebar-primary: #0E639C;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #04395E;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #2B2B2B;
+  --sidebar-ring: #007FD4;
 }

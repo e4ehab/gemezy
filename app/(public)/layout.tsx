@@ -7,7 +7,7 @@ export default function PublicLayout({ children }: Readonly<{ children: ReactNod
   return (
     <SidebarProvider className="min-h-dvh bg-background md:h-svh md:overflow-hidden">
       <AppSidebar />
-      <SidebarInset className="min-h-dvh overflow-x-clip bg-background md:min-h-0 md:overflow-hidden md:bg-accent/20">
+      <SidebarInset className="min-h-dvh overflow-x-clip bg-background md:min-h-0 md:overflow-hidden">
         <Suspense
           fallback={
             <div

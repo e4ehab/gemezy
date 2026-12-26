@@ -74,7 +74,7 @@ function LocationSummary({
         className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="flex items-center gap-2">
-          {showIcon && <Birdhouse className="size-4 shrink-0 text-sidebar-accent" />}
+          {showIcon && <Birdhouse className="size-4 shrink-0 text-primary" />}
           <h2 className="line-clamp-1 text-lg font-semibold text-sidebar-foreground">
             {location.name}
           </h2>
@@ -292,7 +292,7 @@ export function Locations({
           return (
             <article
               key={location.id}
-              className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar shadow-sm transition-all duration-300 hover:border-sidebar-accent/40 hover:shadow-xl"
+              className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:border-primary/40 hover:shadow-xl"
             >
               <Link
                 href={`/locations/${encodeURIComponent(location.slug)}`}
@@ -355,7 +355,7 @@ export function Locations({
           {locations.map((location) => (
             <article
               key={location.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-sidebar-border bg-sidebar p-3 shadow-sm transition-colors hover:border-sidebar-accent/40 sm:p-4"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-colors hover:border-primary/40 sm:p-4"
             >
               <LocationSummary location={location} />
               <LocationActions

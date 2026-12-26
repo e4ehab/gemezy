@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Locations } from "@/features/locations/components/locations";
+import { prefetchLocationImage } from "@/features/locations/lib/image-prefetch";
 import { LOCATIONS_PAGE_SIZE } from "@/features/locations/params";
 import { useLocationsParams } from "@/features/locations/hooks/use-locations-params";
 import { useTRPC } from "@/trpc/client";
@@ -37,6 +39,14 @@ export function LocationsView() {
       pageSize: LOCATIONS_PAGE_SIZE,
     }),
   );
+
+  useEffect(() => {
+    for (const location of data.items) {
+      for (const image of location.images ?? []) {
+        if (image) prefetchLocationImage(image);
+      }
+    }
+  }, [data.items]);
 
   return (
     <div className="min-h-full w-full">

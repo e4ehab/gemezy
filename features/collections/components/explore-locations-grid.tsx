@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import { CollectionLocationCard, type CollectionLocation } from "@/features/collections/components/collection-location-card";
 import { useSetCollectionSaved } from "@/features/collections/hooks/use-collections";
+import { prefetchLocationImage } from "@/features/locations/lib/image-prefetch";
 import { useTRPC } from "@/trpc/client";
 
 export function ExploreLocationsGrid({
@@ -15,6 +17,14 @@ export function ExploreLocationsGrid({
   const savedQuery = useQuery(trpc.collections.getSavedIds.queryOptions());
   const setSaved = useSetCollectionSaved();
   const savedIds = new Set(savedQuery.data?.publicIds ?? []);
+
+  useEffect(() => {
+    for (const location of locations) {
+      for (const image of location.images) {
+        if (image) prefetchLocationImage(image);
+      }
+    }
+  }, [locations]);
 
   return (
     <section
